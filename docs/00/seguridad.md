@@ -1,7 +1,7 @@
 # Seguridad ligera por diseño — SnapFlowH2O (P0)
 
 - **Fecha:** 2026-12-11 · **Ámbito:** API P0 (`functions/api/*`), fase P0
-- **Normativa:** Arquitectura BFP-OHI v2.0 §4.4 (DA-BFP-3b) · contrato
+- **Normativa:** Arquitectura BFP-OHI v2.1 §4.4 (DA-BFP-3b) · contrato
   `docs/00/API-P0.md` §1 · decisión registrada en
   `docs/00/ADR/ADR-003-seguridad-ligera.md`
 - **Estado:** vigente para P0; sujeto a revisión al desplegar (P4)
