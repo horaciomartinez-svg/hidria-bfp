@@ -49,8 +49,8 @@
 
 - No hay credenciales ni IDs de Cloudflare en el repositorio; el ruleset permanece
   intacto y el flujo de PR es el único camino a `main` desde el segundo commit.
-- El bootstrap deja una rama auxiliar `bootstrap` en el remoto (se elimina al
-  cerrar P0) y un primer commit en `main` con solo documentación.
+- El bootstrap deja un primer commit en `main` con solo documentación. La rama
+  auxiliar `bootstrap` se eliminó al corregir H-01 (ver «Actualización» abajo).
 - Si en P4 se despliega a Pages, el ID de D1 se inyectará por entorno
   (`CLOUDFLARE_DATABASE_ID`) en el paso de despliegue, nunca en el archivo
   versionado.
@@ -63,3 +63,24 @@
 - `POST /repos/.../git/refs {ref:"refs/heads/main"}` → creada sobre el commit inicial.
 - `wrangler d1 execute bfp-db --remote --command "select 1"` → OK resolviendo por
   nombre sin `database_id` en el config.
+
+## Actualización 2026-12-11 — corrección de H-01 (dictamen del revisor)
+
+El dictamen independiente de `revisor-especificaciones` detectó que el ruleset
+`proteccion-main` usaba la condición `~DEFAULT_BRANCH` y que la rama por defecto
+seguía siendo `bootstrap` (GitHub la tomó como default al ser la primera rama
+publicada). Consecuencia: `main` aparecía **sin** las 4 comprobaciones, sin bloqueo
+de force-push ni de borrado. Corrección aplicada por el supervisor (solo settings,
+sin tocar código):
+
+1. `PATCH /repos/horaciomartinez-svg/hidria-bfp` → `default_branch = "main"`.
+2. Ruleset 29296563 → `conditions.ref_name.include = ["~DEFAULT_BRANCH", "refs/heads/main"]`,
+   conservando `deletion`, `non_fast_forward` y `required_status_checks` con los
+   4 contextos exactos (`build`, `lint`, `d1-tests`, `e2e`), `bypass_actors = []`.
+3. Verificado por API: `branches/main.protected = true`; rama `bootstrap` eliminada;
+   ramas remotas: `main` y `p0/scaffold`.
+4. H-02 (reporte P0) queda como pendiente documental que se cierra en el PR de
+   cierre, inmediatamente después del squash merge de P0.
+
+Este ADR se corrige porque el estado documentado originalmente (ruleset protegiendo
+`main`) no era cierto en el remoto; el código y los tests no requirieron cambios.

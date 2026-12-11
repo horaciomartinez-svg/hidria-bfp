@@ -1,220 +1,248 @@
 # Dictamen P0 — SnapFlowH2O · App del Diagrama de Bloques de Agua (MD-OHI)
 
-> **ESTADO: EN REVISIÓN — ESQUELETO DE TRABAJO.**
-> **NO EMITE VETO NI SIN VETO.** El veredicto se emitirá en el segundo turno, cuando el lead
-> declare el código y las pruebas completos y congelados (commit/rama identificados). Este
-> documento se llena con evidencia verificada; hoy sólo fija el checklist y el método.
+> **ESTADO: EMITIDO v1.1 (re-evaluación tras la corrección de H-01).**
+> **VEREDICTO: SIN VETO.** El hallazgo bloqueante H-01 (ruleset que no protegía `main`)
+> fue corregido por el supervisor en la configuración de GitHub y **verificado
+> independientemente por API** (E-17…E-21). El resto del checklist queda conforme. Queda un
+> pendiente **documental** (H-02: reporte P0) que el lead añadirá en el PR de cierre
+> inmediatamente después del merge y cerrará antes de suspender; no bloquea el merge.
+> Riesgo residual: H-03 (Menor) y observaciones H-04…H-07.
 
 - **Fase:** P0 — «Scaffold + referencia» (Arquitectura §10; prompt §11.1)
-- **Rama:** `p0/scaffold` · **Commit evaluado:** *pendiente de fijar por el lead*
-- **Fecha de apertura:** 2026-12-11 · **Cierre:** *pendiente (turno 2)*
+- **Commit evaluado:** `6176d485a69f5176e32f31fab8086f8b77653d60` (rama `p0/scaffold`,
+  remota `github.com/horaciomartinez-svg/hidria-bfp`), árbol congelado y limpio.
+- **Fecha de apertura:** 2026-12-11 · **Emisión v1.0:** 2026-12-11 (VETO por H-01)
+  · **Re-evaluación v1.1:** 2026-12-11 (SIN VETO)
 - **Revisor:** revisor-especificaciones · bfp_coding_team
-- **Independencia:** este revisor no modifica código, no hace commits y no participa en la
-  implementación; su único producto son documentos de dictamen.
-- **Insumos normativos:** `docs/00/Arquitectura_BFP_OHI.md` v2.1; `docs/00/API-P0.md`;
-  `bfp_coding_team/TEAM.md`; Instructivo SRHDS (dic. 2026); `docs/00/ADR/ADR-004-…` (este
-  turno); plan de pruebas (Arquitectura §12); arranque P0 (§11.1).
+- **Independencia:** revisor sin participación en la implementación; no modificó código,
+  no hizo commits y no alteró la configuración de GitHub. Producto: este dictamen y ADR-004.
+- **Insumos:** Arquitectura v2.1, `docs/00/API-P0.md`, TEAM.md, Instructivo SRHDS,
+  ADR-001…ADR-006, plan §12, evidencia de CI (runs 48847361219 y 48848317885) y PR #1.
 
 ---
 
-## 1. Objeto
+## 1. Objeto y método
 
-Emitir un dictamen formal e independiente sobre la fase P0: verificar que el entregable cumple
-el alcance comprometido en la Arquitectura §10/§11.1 y el contrato `API-P0.md`, sin secretos en
-archivos versionados, sin recursos de HIDRIA ni Supabase, con la unidad canónica m³/d (1 L/s =
-86.4), migración conforme a §4.2, PWA/marca SnapFlowH2O, tests y CI acordes al plan, y las ADR
-del equipo coherentes. Resultado: **VETO** o **SIN VETO**, con hallazgos y severidad.
+Emitir dictamen independiente sobre la fase P0: alcance (scaffold/PWA/marca, D1/migración
+§4.2, API/seguridad, smoke, tests/CI), unidad canónica m³/d, aislamiento de
+HIDRIA/Supabase, ausencia de secretos en archivos versionados y coherencia documental.
+
+**Método (tres capas, todo verificado por el revisor):**
+
+1. **Estática:** lectura íntegra de los 69 archivos versionados relevantes
+   (`package.json`, configs, `src/`, `functions/`, `migrations/`, `tests/`, `scripts/`,
+   `.github/`, `wrangler.toml`, ADRs y documentos).
+2. **Ejecución local:** `npm run build`, `npm run lint`, `npm run test:d1`,
+   `npm run test:e2e`, migración D1 local, introspección de esquema y pruebas manuales
+   adversariales contra `wrangler pages dev`. Verificación del service worker con Chromium.
+3. **Configuración remota:** GitHub REST API sin autenticar (repo público) para visibilidad,
+   rama por defecto, ramas, ruleset, PR y runs de CI. La re-evaluación v1.1 repitió esta capa
+   tras la corrección de H-01.
+
+Toda afirmación se ancla a ruta:línea, comando y resultado. **Ningún valor de secreto fue
+impreso:** de `.env` solo se verificaron nombres y longitud del valor.
+
+**Severidad:** Bloqueante (incumple criterio/invariante ⇒ VETO; al corregirse pasa a
+«Bloqueante — CERRADO») · Mayor (corrección recomendada; el lead decide) · Menor
+(forma/documentación) · Observación (sin incumplimiento).
+
+**Regla de veredicto aplicada:** SIN VETO sólo si todos los criterios bloqueantes están
+verificados conformes; VETO si falla uno o si no hay evidencia suficiente.
 
 ---
 
-## 2. Base de aceptación
+## 2. Veredicto
 
-| Fuente | Qué se verifica |
+# SIN VETO
+
+**Fundamento:** **H-01 quedó cerrado y verificado** por API independiente:
+
+- `repo.default_branch` = **`main`** (antes `bootstrap`).
+- `branches/main` → **`protected: true`**; `p0/scaffold` → `protected: false` (correcto: es
+  una rama de trabajo sin protección); rama `bootstrap` **eliminada** (ref 404; sólo existen
+  `main` y `p0/scaffold`).
+- Ruleset `proteccion-main` (id 29296563): `enforcement: active`;
+  `conditions.ref_name.include = ["~DEFAULT_BRANCH", "refs/heads/main"]`; reglas `deletion`,
+  `non_fast_forward` y `required_status_checks` con los 4 contexts exactos (`build`, `lint`,
+  `d1-tests`, `e2e`); sin bypass visible en la lectura pública (el supervisor reporta
+  `bypass_actors = 0`; ninguna evidencia contradice la ausencia de bypass).
+- PR #1 (`p0/scaffold` → `main`, head `6176d48`): `mergeable: true`, `mergeable_state:
+  clean`; CI 4/4 verde en el SHA evaluado, en dos runs: 48847361219 (`push`) y 48848317885
+  (`pull_request`), con los check-runs `build`, `lint`, `d1-tests`, `e2e` en `success`.
+
+**El resto del entregable ya estaba conforme en v1.0** (§5): scaffold/PWA/marca, migración
+§4.2, API/seguridad/`bfpUnits`, smoke, tests/CI, aislamiento y ausencia de secretos. No hay
+hallazgos bloqueantes abiertos.
+
+**Condiciones de cierre (no bloquean el merge, sí el cierre de fase):**
+1. **H-02 (documental):** `reports/coding_team_report01.md` debe existir en el PR de cierre;
+   el lead se comprometió a añadirlo inmediatamente después del merge y cerrarlo antes de
+   suspender la fase.
+2. **H-05 (observación):** ADR-001 ya fue actualizado por el lead en el *working tree*
+   con la corrección (verificado por el revisor en el diff: nueva sección «Actualización
+   2026-12-11 — corrección de H-01»); sólo queda incluirlo en el commit documental.
+3. El **squash merge** lo realiza el supervisor conforme a TEAM.md §3 (el revisor no mergea).
+
+---
+
+## 3. Base de aceptación
+
+| Fuente | Criterio aplicado |
 |---|---|
-| Arquitectura §10 (fila P0) | Alcance y criterio de salida: repo público + ruleset, scaffold React 18+TS+Vite+Tailwind+PWA, D1 `bfp-db` (migración §4.2) + Pages Functions con bindings, CI (build, lint, d1-tests, e2e), REA opcional; **CI verde; `wrangler pages dev` levanta app+D1; smoke test; reporte P0** |
-| Arquitectura §11.1 (prompt P0) | Detalle: repo `hidria-bfp` con ruleset 4 checks; marca SnapFlowH2O (manifiesto, títulos, logo, icono 512/192); D1 nueva y aislamiento total de Supabase/HIDRIA; seguridad ligera §4.4; smoke reproducible con «Industria Química Ejemplo», 2026, CAP-01/ALM-01, 2 corrientes y conversión a m³/d; reporte `reports/coding_team_report01.md` |
-| `docs/00/API-P0.md` | Contrato vinculante de la API P0: rutas, modelos, validaciones, normalización de caudal, token opcional, smoke §4 |
-| Arquitectura §4.2 / §4.2b / §4.4 | DDL de migración, diferimiento de `bfp_disenos`, validación de dominio en Worker, token opcional |
-| Arquitectura §6.2, §10 (Marca), DA-BFP-9 | Nombre «SnapFlowH2O» en manifiesto PWA; logo horizontal en dashboard/pantallas; icono 512/192 |
-| Plan de pruebas §12 + prompt §11.1 | CI 4/4: `build`, `lint`, `d1-tests` (Worker/D1 y smoke), `e2e` (Playwright smoke) |
-| TEAM.md §3–§4 | Invariables: CI verde antes de mergear, prohibido Supabase/HIDRIA, nunca secretos, reporte honesto, manda el Instructivo |
-| `docs/00/ADR/ADR-004-…` | Fidelidad normativa: en P0 no hay discrepancia material; resoluciones D-01…D-07 / A-01…A-14 son para P1–P4 y no condicionan la aceptación de P0 |
+| Arquitectura §10 (fila P0) y §11.1 | Repo público + ruleset; scaffold React 18+TS+Vite+Tailwind+PWA; D1 + Pages Functions con binding; CI 4 jobs; REA opcional; **CI verde, app+D1 levantan, smoke, reporte P0** |
+| `docs/00/API-P0.md` | Contrato vinculante: rutas, modelos, validaciones, normalización, token opcional, smoke §4 |
+| Arquitectura §4.2/§4.2b/§4.4 | Migración D1, `bfp_disenos` diferida, validación de dominio en Worker, seguridad ligera |
+| TEAM.md §3–§4 | Invariables: CI verde antes de mergear; prohibido Supabase/HIDRIA; nunca secretos; reporte honesto; manda el Instructivo |
+| Arquitectura §12; ADR-005 | Suites `d1-tests` (node:test contra D1 emulada) y `e2e` (Playwright), 4 checks de CI |
+| ADR-004 (ratificado) | Fidelidad Instructivo vs Arquitectura: sin discrepancia material en P0 |
 
 ---
 
-## 3. Método
+## 4. Evidencia de ejecución del revisor (resumen)
 
-1. **Lectura archivo por archivo** del árbol versionado (`git ls-files`) y de los archivos de
-   configuración, sin modificar nada. Toda afirmación del dictamen se ancla a una ruta, a una
-   línea o a una salida de comando.
-2. **Verificación en tres capas:** (a) estática (contenido vs. contrato/norma); (b) ejecución
-   local cuando el entorno lo permita (`npm ci`, `npm run build`, `npm run lint`, migración D1
-   local, smoke, tests); (c) evidencia de CI (run de GitHub Actions y reporte P0) cuando la
-   ejecución local no sea posible o no baste.
-3. **Búsquedas adversariales:** secretos (`git grep` de patrones, sin imprimir valores),
-   referencias a Supabase/HIDRIA en código y dependencias, artefactos no versionables,
-   validaciones ausentes (SQL no parametrizado, token mal aplicado), atajos de CI
-   (`continue-on-error`, tests omitidos), inconsistencias entre API-P0 y la implementación.
-4. **Severidad de hallazgos:**
+| # | Comprobación | Resultado |
+|---|---|---|
+| E-01 | `git rev-parse HEAD` / `git status` / `git branch -a` / `git remote -v` | `6176d48…`; árbol limpio; rama `p0/scaffold`; remoto `https://github.com/horaciomartinez-svg/hidria-bfp.git` |
+| E-02 | GitHub API: repo (v1.0) | público, no fork, `default_branch: "bootstrap"` → **H-01** |
+| E-03 | GitHub API: ramas (v1.0) | `bootstrap protected:true`; `main protected:false` → **H-01** |
+| E-04 | GitHub API: ruleset 29296563 (v1.0) | `active`; `conditions.include:["~DEFAULT_BRANCH"]`; 4 checks; deletion/non-fast-forward → **H-01** |
+| E-05 | GitHub API: run CI 48847361219 (v1.0) | `head_sha = 6176d48…`; `conclusion: success`; jobs `build`, `lint`, `d1-tests`, `e2e` success |
+| E-06 | `npm run build` (local) | **EXIT 0**; `tsc` OK; Vite 6.4.6 «built in 735ms»; `dist/` con `index.html`, assets, PWA |
+| E-07 | `npm run lint` (local) | **EXIT 0** |
+| E-08 | `npm run test:d1` (local) | **EXIT 0**; `node:test`: **19 tests / 4 suites / 19 pass / 0 fail**; log del smoke §4 (creación, 10 L/s→864, persistencia, DELETE/404, 401/200) |
+| E-09 | `npm run test:e2e` (local) | **3 passed (18.9 s)** en Chromium contra `wrangler pages dev` (requirió `npx playwright install chromium` por desajuste de caché del entorno; no es defecto del repo) |
+| E-10 | Migración D1 local | `0001_init.sql` aplicada: «10 commands executed successfully»; `sqlite_master`: `bfp_proyectos`, `bfp_bloques`, `bfp_corrientes` + 6 índices + `d1_migrations`; `pragma table_info(bfp_proyectos)` coincide con §4.2 (defaults incluidos) |
+| E-11 | Pruebas manuales API adversariales (curl) | `405` PATCH → `Allow: GET, POST` + error JSON; `404` `/api/proyectos/abc`; `400` empresa vacía / JSON inválido / código duplicado / `perdida_evap` con destino / estimado sin método; `201` bloque; `DELETE` → `{"ok":true,"eliminado":n}` |
+| E-12 | Estáticos y PWA | `GET /` → 200 HTML; `/sw.js` → 200 JS; `/manifest.webmanifest` → 200 `application/manifest+json`; `/index.html` → 308 a `/` (normal en Pages) |
+| E-13 | Service worker en Chromium | Registro `activated`, scope `/`; caché `snapflowh2o-p0-v1` con las 9 entradas del APP_SHELL |
+| E-14 | Secretos | `.env` y `.dev.vars` **no trackeados**; `git check-ignore` OK; `.env.example` sólo nombres; 0 coincidencias de patrones de secreto en archivos versionados e historial; `.env` local sólo tiene claves esperadas (IDs Cloudflare; `BFP_API_TOKEN` y `GITHUB_TOKEN` vacíos). Valores nunca impresos |
+| E-15 | Aislamiento | `git grep -i supabase|hidria` → sólo menciones documentales que declaran independencia/prohibición (Arquitectura §2, API-P0 §5, ADR/CI); 0 en `src/`, `functions/`, `scripts/`, `tests/`, `migrations/`, `.github/`, `public/`, `package*.json` |
+| E-16 | Inventario versionado | 69 archivos; sin `node_modules/`, `dist/`, `.wrangler/`, `.env`, `.tmp/`, `bfp_coding_team/`; sin rutas absolutas personales; único binario grande: logotipo de marca en `docs/00/marca/` (entregable intencional) |
+| **E-17** | **Re-verificación v1.1 — repo** | `"private": false`, `"visibility": "public"`, **`"default_branch": "main"`** → H-01 corregido |
+| **E-18** | **Re-verificación v1.1 — ramas** | `branches`: `main` → `protected: true` (SHA `7628538`); `p0/scaffold` → `protected: false` (SHA `6176d48`); `GET /git/ref/heads/bootstrap` → **404**; `refs/heads` sólo `main` y `p0/scaffold` → rama auxiliar eliminada |
+| **E-19** | **Re-verificación v1.1 — ruleset 29296563** | `enforcement: active`; `conditions.ref_name.include = ["~DEFAULT_BRANCH", "refs/heads/main"]`; reglas `deletion`, `non_fast_forward`, `required_status_checks` con contexts `build`, `lint`, `d1-tests`, `e2e`; `do_not_enforce_on_create: false`; único ruleset del repo (`GET /rulesets` devuelve sólo 29296563). La lectura pública no expone `bypass_actors`; el supervisor reporta 0 y no hay evidencia en contra |
+| **E-20** | **Re-verificación v1.1 — PR #1** | `p0/scaffold` → `main`; head `6176d48…`, base `main` (`7628538…`); `state: open`; `mergeable: true`; `mergeable_state: clean` |
+| **E-21** | **Re-verificación v1.1 — CI del SHA** | Run 48847361219 (`event: push`) y run 48848317885 (`event: pull_request`): ambos `head_sha = 6176d48…`, `conclusion: success`; check-runs del commit con contexts `build`, `lint`, `d1-tests`, `e2e` en `completed/success`; jobs del run de PR 4/4 `success` |
 
-   | Severidad | Significado |
-   |---|---|
-   | **Bloqueante** | Incumple un criterio de la fase o una invariable del equipo → fundamento de VETO |
-   | **Mayor** | Incumple una expectativa normativa/arquitectónica pero no compromete la fase → corrección recomendada antes del merge; el lead decide |
-   | **Menor** | Desviación de forma, documentación o higiene sin impacto funcional |
-   | **Observación** | Aclaración o recomendación sin incumplimiento |
-
-5. **Regla de veredicto:** se emite **SIN VETO** sólo si **todos** los criterios bloqueantes
-   están verificados con evidencia y los mayores están corregidos o aceptados explícitamente
-   por el lead. Se emite **VETO** si falla un criterio bloqueante o si la evidencia es
-   insuficiente para verificarlo (no se firma a ciegas). Todo VETO se acompaña del criterio y
-   del mínimo para levantarlo.
-
----
-
-## 4. Checklist verificable
-
-Leyenda de estado: `pendiente` (no verificado aún) · `conforme` · `hallazgo` · `no verificable`
-(con causa). La columna «Evidencia» se llena en el turno 2 con ruta:línea, comando y resultado.
-
-### 4.1 Criterios bloqueantes (un fallo ⇒ VETO)
-
-| ID | Criterio | Fuente | Evidencia a exigir | Estado |
-|---|---|---|---|---|
-| **C-01** | Repo correcto y flujo de gobierno: repo público `hidria-bfp`, rama de trabajo `p0/scaffold`, rama por defecto `main`, ruleset `proteccion-main` con los 4 contexts (`build`, `lint`, `d1-tests`, `e2e`) y sin bypass; sin force push; squash sólo del supervisor | Arq. §10, §11.1-1; TEAM.md §3 | `git remote -v`; `git branch -a`; `.github/workflows/ci.yml` (nombres de job = contexts); ADR-001; evidencia del ruleset en el reporte P0 (la configuración de GitHub no es auditable desde el árbol: se acepta evidencia documental del supervisor) | pendiente |
-| **C-02** | Scaffold P0: React 18 + TypeScript + Vite + Tailwind + PWA, app levanta y build de producción genera `dist/`; sin librería de diagramación; sin framework distinto; estructura `src/` clara | Arq. §10; TEAM.md §5; §11.1-2 | `package.json` (dependencias y scripts), `vite.config.*`, `tailwind.config.*`, `index.html`, `src/main.tsx`; `npm ci` + `npm run build` verdes; `dist/index.html` generado | pendiente |
-| **C-03** | PWA y marca: manifiesto con **name/short_name «SnapFlowH2O»**, iconos 192/512 (y favicon/apple-touch si aplica), logo horizontal de marca visible en dashboard y encabezado de pantallas, título de la app correcto; activos de marca tomados de `docs/00/marca/` | Arq. §10 (párrafo Marca), DA-BFP-9, §11.1-2 | `public/manifest*.webmanifest` o `vite-plugin-pwa` config; `public/icons/*192*`, `*512*`; componente de encabezado/dashboard con el logo; `index.html`; verificación de que los binarios no se alteraron arbitrariamente | pendiente |
-| **C-04** | D1/migración conforme a §4.2: `migrations/0001_init.sql` crea `bfp_proyectos`, `bfp_bloques`, `bfp_corrientes` con columnas, defaults, `CHECK cat_bloque 1–6`, `UNIQUE(proyecto_id, codigo)`, FKs con `ON DELETE CASCADE`, `estado_fisico` S/L/V, `caudal_m3d`; `bfp_disenos` correctamente diferido a P2; `wrangler.toml` con binding `DB` → `bfp-db` y `migrations_dir`, **sin** `database_id`/`account_id` ni secretos; migración aplica en D1 local | Arq. §4.2, §4.2b, §4.5; API-P0 §5; ADR-001/ADR-002 | `migrations/*.sql` (cotejo campo por campo vs §4.2); `wrangler.toml`; `npx wrangler d1 migrations apply bfp-db --local` → OK; `sqlite3`/`wrangler d1 execute --local` para `.schema`; `GET /api/health` → `db` OK | pendiente |
-| **C-05** | API P0 conforme al contrato `API-P0.md`: prefijo `/api`; rutas §2 exactas (health, proyectos GET/POST/GET id/PUT/DELETE, bloques GET/POST, corrientes GET/POST); códigos 200/201/400/401/404/405/500; formato de error `{"error","mensaje"}`; seguridad §1 (token opcional aplicado **a todas** las rutas delante del router; 401 si falta/es inválido; abierto si la variable no existe o está vacía); modelos y validaciones §3 (longitudes, tipos, `cat_bloque` 1–6, `nombre_bloque` 2–120, regex de `codigo` y coherencia prefijo/categoría, unicidad por proyecto, coherencia origen/destino por tipo, FKs del mismo proyecto); SQL **siempre parametrizado**; `caudal_m3d` calculado en el Worker y persistido; catálogo de unidades y factores §3; normalización `m³/d`→`m3/d` | API-P0 §1–§3; Arq. §4.3, §4.4 | `functions/api/**` (lectura completa); tests `d1-tests` que cubran rutas, validaciones, auth y factores; peticiones manuales al servidor local si se levanta; revisión de que no hay concatenación de SQL ni eco de valores sensibles | pendiente |
-| **C-06** | Seguridad ligera y ausencia de secretos: sin autenticación de usuarios; `BFP_API_TOKEN` sólo por variable de entorno; `.env` y `.dev.vars` **no versionados**; `.env.example` sin valores; ningún token/clave/ID de cuenta en archivos versionados ni en historial; el token nunca se registra en logs ni en respuestas; no se imprime en este dictamen | Arq. §4.4, DA-BFP-3b; TEAM.md §4; ADR-001; API-P0 §1 | `git ls-files` (sin `.env`/`.dev.vars`); `git check-ignore .env .dev.vars`; `.gitignore`; `.env.example`; `git grep` de patrones de secretos (reportando sólo archivo:línea, sin valores); revisión de logs/errores del Worker; `git log --all --stat` (sin secretos en el único commit de bootstrap) | pendiente |
-| **C-07** | Smoke test P0 reproducible y verde: los 7 pasos de `API-P0 §4` (health; crear proyecto «Industria Química Ejemplo», 2026, periodo, unidad m3/d; bloques CAP-01/ALM-01; corrientes —entrada externa **10 L/s → caudal_m3d 864** y salida de bloque 864 m³/d—; persistencia; DELETE + 404; token opcional 401/200); ejecutado por `d1-tests` o script reproducible | API-P0 §4; Arq. §10, §11.1-4 | Archivo del test (`tests/…`), comando documentado, salida verde; si el entorno local no permite levantar `wrangler pages dev`, evidencia del run de CI + lectura del test | pendiente |
-| **C-08** | CI acorde al plan: 4 jobs con nombres **exactos** `build`, `lint`, `d1-tests`, `e2e` en `.github/workflows/ci.yml`; sin `continue-on-error`, `if: false` ni pasos críticos omitidos; sin secretos de Cloudflare (D1 local); e2e ejecuta un smoke de la app; **CI verde en la rama** (evidencia del run) | Arq. §10, §12; TEAM.md §4; ADR-001 | Lectura completa de `ci.yml`; `npm run build`/`lint` locales; logs del run de CI (URL o salida) aportados por devops/qa; comprobación de que los contexts coinciden con el ruleset | pendiente |
-| **C-09** | Aislamiento total: **ninguna referencia operativa** a Supabase ni a HIDRIA-ECT/HIDRIA-Kanban (URLs, claves, bindings, imports, dependencias, servicios); base D1 nueva `bfp-db`; repo nuevo; no se comparten recursos. Las menciones en documentación que declaran la independencia **no** cuentan como uso | Arq. §2 (Aislamiento), DA-BFP-3; TEAM.md §4; §11.1-3 | `git grep -i` de `supabase`, `hidria`, `hidria-ect`, `hidria-kanban`, `supabase.co`, `supabase-js` sobre archivos versionados (excluyendo docs que declaran independencia, que se revisan uno por uno); `package.json`/lockfile sin SDK de Supabase; `wrangler.toml` sólo binding `DB`; sin `.env` con credenciales ajenas (sólo se verifica presencia, sin imprimir) | pendiente |
-
-### 4.2 Criterios mayores (corrección recomendada; el lead decide si bloquea el merge)
-
-| ID | Criterio | Fuente | Evidencia a exigir | Estado |
-|---|---|---|---|---|
-| **C-10** | Fidelidad de unidades y modelo: m³/d como unidad canónica del diagrama; factores 1 / 86.4 / 24 / 5.45099296896 (galón US) en el Worker/`bfpUnits`; `caudal_m3d` con redondeo declarado; campos del modelo sin invenciones respecto de §4.2; `estado_fisico` presente pero **no** usado en UI de dibujo (P0 no dibuja); normalización `m³/d`→`m3/d` | Arq. DA-BFP-6, §3 Paso 1/3, §4.2; API-P0 §3; Instructivo §4.2 | Código de unidades (función pura), tests de conversión (incl. 10 L/s = 864), valores por defecto, ausencia de `m³` unicode en valores persistidos | pendiente |
-| **C-11** | Documentación y reporte: `README.md` con stack y comandos; ADR del equipo (001…006) presentes y coherentes con el árbol; `reports/coding_team_report01.md` con estructura exigida (resumen, evidencias, ADR, hallazgos REA, simplificaciones, riesgos, pendientes) y **estado honesto** (completado/simplificado/no completado con causa); ADR-004 reconocido (resoluciones pendientes de ratificación, sin contradicción) | Arq. §11.1 (cierre); TEAM.md §3-§4; ADR-004 | Archivos existentes; lectura del reporte; cotejo de sus afirmaciones contra el árbol (no basta con que lo diga: se verifica) | pendiente |
-| **C-12** | Higiene del repositorio: sólo archivos previstos versionados; sin `node_modules/`, `dist/`, `.wrangler/`, `coverage/`, `.env`, `.tmp/`, `bfp_coding_team/`; `.gitignore` correcto; sin binarios innecesarios; sin rutas absolutas personales en configuración; sin temporales de depuración | ADR-001; TEAM.md §4 | `git ls-files` completo; `git status --ignored --short`; revisión de `.gitignore`; tamaños de binarios; búsqueda de rutas `C:\` en archivos versionados | pendiente |
-| **C-13** | Fidelidad normativa de la fase: ADR-004 presente; el árbol no introduce contradicciones con las resoluciones R-1…R-9 (unidad del documento siempre m³/d; no prometer checklist automático total; responsable/trazabilidad como pendientes P1); el reporte declara las deudas normativas conocidas en lugar de ocultarlas | ADR-004; TEAM.md §4 (manda el Instructivo); Arq. §11.2 | ADR-004 (este turno); docs/00 y reporte; búsqueda de afirmaciones contradictorias | pendiente |
-
-### 4.3 Criterio menor / opcional
-
-| ID | Criterio | Fuente | Evidencia | Estado |
-|---|---|---|---|---|
-| **C-14** | REA (opcional): si se ejecutó, `docs/00/REA-findings.md` con evidencia por función y límites (sin copiar código decompilado); si no, declaración explícita de «no realizado» en el reporte | Arq. §10, §11.1-5, DA-BFP-8 | Existencia y contenido del archivo o declaración honesta en el reporte | pendiente |
+**Limitaciones honestas:** (a) la configuración clásica de protección de rama no es legible
+sin autenticación; se compensó con la API pública de ramas y rulesets, que muestra el estado
+efectivo (`main protected:true`); (b) el campo `bypass_actors` no se expone en la lectura
+pública del ruleset: se acepta la declaración del supervisor (0) al no existir evidencia en
+contra y estar el ruleset en `active` con `main` marcada `protected:true`; (c) los logs
+internos de los runs de CI no son descargables sin token, por lo que el detalle de los tests
+se verificó localmente (mismos scripts del workflow) y la conclusión 4/4 por la API;
+(d) el entorno local requería el navegador de Playwright que faltaba (se instaló para
+verificar); (e) no se evaluó el despliegue real en Cloudflare Pages (fuera de P0).
 
 ---
 
-## 5. Riesgos que este dictamen vigilará especialmente
+## 5. Checklist verificable
 
-1. **Secretos por accidente** en `.env`, `.dev.vars`, `wrangler.toml`, fixtures, logs o
-   workflow (invariable del equipo; VETO).
-2. **Supabase/HIDRIA residual** en dependencias, imports, endpoints, comentarios con URLs o
-   copia de configuraciones (VETO).
-3. **API que difiere del contrato** en rutas/estados/auth: es el punto donde P1 se apoya; una
-   desviación en P0 se propaga.
-4. **Migración que no aplica en limpio** o que se aparta de §4.2 (campos, CHECK, UNIQUE, FK).
-5. **CI aparente**: jobs verdes que no ejecutan el smoke real, tests omitidos o `e2e` sin
-   levantar la app (build/lint/e2e vacíos). Se verifica el contenido, no sólo el color.
-6. **Falsa conformidad**: afirmaciones del reporte que no coinciden con el árbol.
-7. **Fidelidad normativa diferida**: si P0 documentara como completas materias de P1–P4
-   (PDF, checklist automático total, trazabilidad), sería una inexactitud que este dictamen
-   marcaría como hallazgo Mayor aunque no bloquee P0.
+Leyenda: `conforme` · `hallazgo` · `conforme parcial` · `no aplica`.
 
----
+### 5.1 Criterios bloqueantes
 
-## 6. Estado del árbol en la apertura (turno 1, 2026-12-11)
-
-Observado al redactar este esqueleto (no es el estado final y no forma parte del veredicto):
-
-- Presentes: `wrangler.toml` (binding `DB` → `bfp-db`, sin IDs), `migrations/0001_init.sql`,
-  `.github/workflows/ci.yml`, `docs/00/ADR/ADR-001`, `docs/00/API-P0.md`, `docs/00/marca/`.
-- En construcción: scaffold `src/`, `functions/`, `tests/`, `package.json`, reporte P0.
-- Rama activa `p0/scaffold`; un commit de bootstrap en `main`; sin cambios versionados aún
-  (los entregables estaban como archivos no rastreados).
-- **No se emitió veredicto**: el código y las pruebas no estaban completos, y el lead pidió
-  expresamente no emitir VETO/SIN VETO en este turno.
-
----
-
-## 7. Hallazgos
-
-*(Se completa en el turno 2.)*
-
-| ID | Severidad | Criterio | Hallazgo | Evidencia | Corrección mínima |
-|---|---|---|---|---|---|
-| — | — | — | Sin hallazgos registrados: dictamen en revisión | — | — |
-
----
-
-## 8. Evidencia recolectada
-
-*(Se completa en el turno 2.)*
-
-| # | Comando / archivo | Resultado | Criterio |
+| ID | Criterio | Resultado | Evidencia verificada |
 |---|---|---|---|
-| — | — | — | — |
+| **C-01** | Repo público correcto, rama de trabajo, **rama por defecto `main`**, ruleset `proteccion-main` con los 4 contexts y sin bypass; sin force push; squash sólo del supervisor | **conforme** (H-01 corregido) | E-01/E-17/E-18/E-19/E-20/E-21: repo público y no fork ✓; `p0/scaffold` en `6176d48` ✓; `default_branch: main` ✓; `main protected:true` ✓; ruleset activo con `~DEFAULT_BRANCH` + `refs/heads/main` y los 4 checks + deletion + non-fast-forward ✓; `bootstrap` eliminada ✓; PR #1 mergeable/clean con CI 4/4 en el SHA ✓ |
+| **C-02** | Scaffold React 18 + TS + Vite + Tailwind + PWA; build de producción; sin librería de diagramación | conforme | `package.json`: React 18.3.1, Vite 6.4.6, Tailwind 3.4.19, TS 5.7.3, PWA propia (manifest + `public/sw.js`); sin deps de diagramación; E-06 build EXIT 0; `src/main.tsx`, `src/App.tsx`, `src/index.css` |
+| **C-03** | PWA y marca: manifiesto «SnapFlowH2O», iconos 192/512 (any/maskable), logo horizontal visible en dashboard/encabezado, título correcto; activos de marca | conforme | `public/manifest.webmanifest` (`name`/`short_name` SnapFlowH2O; iconos 192/512 any+maskable; `theme_color #0E4E8A`); `index.html` título/meta/`manifest`; `src/App.tsx:288-303` logo transparente en header y `NotaFaseP0` con logo; E-09 (título/heading/logo) y E-13 (SW activo). Activos derivados de `docs/00/marca/` (logo 1200×675, transparente 1200×800, iconos 192/512; identidad visual verificada por el revisor) |
+| **C-04** | D1/migración conforme a §4.2: 3 tablas con columnas/defaults/CHECK/UNIQUE/FK cascada; `bfp_disenos` diferida con justificación; `wrangler.toml` binding `DB`→`bfp-db` sin IDs ni secretos; migración aplica en local | conforme | `migrations/0001_init.sql` (100 líneas; cotejo campo por campo con Arquitectura §4.2: todas las columnas, defaults `'Diagrama de Bloques de Agua'`/`'m3/d'`/1/`datetime('now')`, `CHECK cat_bloque BETWEEN 1 AND 6`, `UNIQUE(proyecto_id,codigo)`, FKs `ON DELETE CASCADE`, `estado_fisico` S/L/V, `caudal_m3d`); `wrangler.toml` binding `DB`, `database_name="bfp-db"`, `migrations_dir`, sin IDs/secrets; E-10 aplicación local + esquema; `bfp_disenos` diferida documentada (ADR-002 §3) y no usada por API-P0 |
+| **C-05** | API conforme a `API-P0.md`: 10 rutas y respuestas, códigos y formato de error, seguridad §1, modelos/validaciones §3, SQL parametrizado, `caudal_m3d` normalizado y factores | conforme | `functions/api/**` (health, proyectos GET/POST, proyectos/:id GET/PUT/DELETE, bloques GET/POST, corrientes GET/POST); `functions/_lib/http.ts` formato `{error,mensaje}`; `router.ts` 405 + `Allow`; `auth.ts` token en todas las rutas (middleware `functions/api/_middleware.ts` + defensa en router); validadores `validar-proyecto/bloque/corriente.ts`; `repositorio.ts` y `db.ts` con `prepare().bind()` (sin concatenación); `src/lib/bfpUnits.ts` factores 1/86.4/24/5.45099296896 y redondeo 6; E-08 19/19 y E-11 adversariales |
+| **C-06** | Seguridad ligera y ausencia de secretos: sin auth de usuarios; `BFP_API_TOKEN` opcional por entorno; `.env`/`.dev.vars` fuera del repo; token nunca logueado ni devuelto | conforme | `.gitignore:10,13`; E-14 (no trackeados/ignorados, `.env.example` vacío, 0 patrones de secreto en tracked e historial); `functions/_lib/auth.ts` token por `env`, comparación casi constante, 401 sin distinguir ausente/inválido; `http.ts` no registra cuerpos/secretos; E-08 pruebas 401/200. Observación: `pages dev` local carga `.env` como secrets (riesgo ya documentado en ADR-002 §7.6; no versionado) |
+| **C-07** | Smoke P0 reproducible: los 7 pasos de API-P0 §4, incluido **10 L/s → 864 m³/d**, persistencia, cascada/404 y Bearer 401/200 | conforme | E-08: `tests/d1/api-p0.test.mjs` (547 líneas) con 19 tests; `scripts/test-d1.mjs` orquesta migración + dos servidores (`8789` abierto / `8790` con token) y `node --test`; salida local 19/19 y log del contrato; CI `d1-tests` success en el SHA |
+| **C-08** | CI acorde al plan: 4 jobs con nombres exactos, sin atajos, sin secretos, e2e real; CI verde en la rama | conforme | `.github/workflows/ci.yml`: jobs `build`, `lint`, `d1-tests`, `e2e`; sin `continue-on-error`/`if: false`; `permissions: contents: read`; D1 local; e2e instala Chromium y ejecuta Playwright; E-05/E-21: runs 48847361219 (`push`) y 48848317885 (`pull_request`) success 4/4 en `6176d48`; E-06/E-07/E-08/E-09 reproducen localmente |
+| **C-09** | Aislamiento total: sin referencias operativas a Supabase/HIDRIA (deps, imports, URLs, bindings); D1 nueva `bfp-db`; repo nuevo | conforme | E-15: 0 referencias en código/config/deps; sólo menciones documentales de independencia; `package-lock.json` sin `supabase`/`pg`/`postgres`/`hidria`; `wrangler.toml` sólo `DB`; remoto repo nuevo `hidria-bfp` (no fork) |
+
+### 5.2 Criterios mayores
+
+| ID | Criterio | Resultado | Evidencia |
+|---|---|---|---|
+| **C-10** | Unidad canónica m³/d; factores 1/86.4/24/5.45099296896; redondeo declarado; `m³/d`→`m3/d`; `estado_fisico` no dibujado; sin invenciones de modelo | conforme | `src/lib/bfpUnits.ts` (factores exactos, `redondear6`, `normalizarUnidad`, `UNIDAD_CANONICA='m3/d'`); `functions/_lib/unidades.ts` reexporta el módulo compartido (sin duplicar factores); E-08 test 10 L/s = 864 y normalización `m³/d`; `estado_fisico` validado pero no usado en UI (P0 no dibuja). Observación H-07 sobre la unidad mostrada en el dashboard |
+| **C-11** | Documentación/reporte: README, ADR-001…006 coherentes, reporte P0 con estado honesto | **conforme parcial — H-02 (Mayor, pendiente documental declarado)** | README ✓; ADR-001 (bootstrap/entorno), ADR-002 (migración), ADR-003 (seguridad), ADR-004 (discrepancias, ratificado), ADR-005 (pruebas), ADR-006 (endpoints anidados) presentes y coherentes con el árbol; `docs/00/CI.md` y `docs/00/seguridad.md` coherentes; **`reports/coding_team_report01.md` se añadirá en el PR de cierre inmediatamente después del merge** (compromiso del lead, a cerrar antes de suspender); no es defecto de código |
+| **C-12** | Higiene del repo: sólo archivos previstos; `node_modules/dist/.wrangler/.env` fuera; `.gitignore` correcto; sin temporales ni rutas absolutas | conforme | E-16: 69 archivos versionados; 0 artefactos; `.gitignore` cubre deps, build, estado wrangler, `.env`/`.dev.vars`, tests, material interno y temporales; 0 rutas absolutas en archivos versionados; único binario grande = logotipo entregado en `docs/00/marca/` |
+| **C-13** | Fidelidad normativa de la fase: ADR-004 presente/ratificado; sin contradicciones ni promesas falsas de P1 | conforme | ADR-004 presente (ratificado por el lead como registro normativo; D-01…D-07/A-01…A-14 son deuda P1–P4 y no bloquean P0); API-P0 y ADRs distinguen explícitamente P0/P1; ninguna afirmación de P1 ejecutada. Hallazgo menor H-03 (referencia de versión v2.0 en `seguridad.md`) |
+
+### 5.3 Menor / opcional
+
+| ID | Criterio | Resultado | Evidencia |
+|---|---|---|---|
+| **C-14** | REA opcional: evidencia si se ejecutó; declaración honesta si no | conforme | `docs/00/REA-findings.md`: **NO EJECUTADO** por ausencia de draw.io Desktop, con inventario de disponibilidad y límites de licencia (DA-BFP-8); opcional por §10/§11.1 |
 
 ---
 
-## 9. Veredicto
+## 6. Hallazgos (v1.1)
 
-**PENDIENTE — sin VETO ni SIN VETO en este turno.**
-
-El veredicto se emitirá cuando el lead confirme que el entregable P0 está completo y congelado y
-aporte (o permita obtener) la evidencia de CI. Criterio de cierre de este dictamen:
-
-- **SIN VETO** ⇔ C-01…C-09 verificados conformes con evidencia + C-10…C-13 conformes o
-  aceptados por el lead + C-14 declarado.
-- **VETO** ⇔ cualquier criterio bloqueante falla, hay secretos, aparece Supabase/HIDRIA, la
-  migración o la API no cumplen el contrato, el smoke no pasa o el CI no está verde / no es
-  verificable.
-
----
-
-## 10. Insumos necesarios para el dictamen final
-
-1. **Señal de cierre**: el código y las pruebas están completos, congelados y listos; commit y
-   rama exactos a evaluar (idealmente hash).
-2. **Evidencia de CI**: URL o logs de los 4 checks (`build`, `lint`, `d1-tests`, `e2e`) en el
-   último commit de la rama; confirmación de que el ruleset exige esos contexts.
-3. **Reporte P0** (`reports/coding_team_report01.md`) y ADR-002…ADR-006 finales (ADR-006
-   referenciado por API-P0 aún no estaba en el árbol al redactar).
-4. **Decisión sobre ADR-004**: ratificación de R-1…R-9 o decisión alternativa; sólo afecta a
-   C-13 (mayor), no a los bloqueantes.
-5. **Declaración de REA**: ejecutado (con `docs/00/REA-findings.md`) o no realizado.
-6. **Permiso/entorno para verificación local** (opcional pero preferible): `npm ci`,
-   `npm run build`, `npm run lint`, migración D1 local y smoke. Si el revisor no puede ejecutar
-   por entorno, bastará la evidencia de CI más la lectura del test, y el dictamen lo hará
-   constar como limitación.
+| ID | Severidad | Criterio | Estado / hallazgo | Evidencia | Acción |
+|---|---|---|---|---|---|
+| **H-01** | **Bloqueante — CERRADO** | C-01 | En v1.0 el ruleset protegía `bootstrap` (rama por defecto) y no `main`. **Corregido y re-verificado en v1.1**: `main` es la rama por defecto y está protegida por el ruleset con los 4 checks, deletion y non-fast-forward; `bootstrap` eliminada; PR #1 mergeable/clean con CI 4/4 | v1.0: E-02/E-03/E-04; v1.1: **E-17…E-21** | Ninguna; cerrado. Registro histórico de la corrección en §7 |
+| **H-02** | Mayor (pendiente documental declarado) | C-11 | `reports/coding_team_report01.md` no existe todavía; el P0 lo exige como parte del cierre de fase. El lead lo añadirá en el PR de cierre tras el merge y lo cerrará antes de suspender; **no bloquea el merge** | `git ls-files`: no aparece; declaración del lead (2026-12-11) | Añadir el reporte P0 con la estructura exigida (resumen, evidencias, ADR, hallazgos REA, simplificaciones, riesgos, pendientes) y estado honesto. Condición para declarar P0 cerrada |
+| **H-03** | Menor | C-11/C-13 | `docs/00/seguridad.md` cita la Arquitectura como **v2.0**, pero el documento rector versionado es **v2.1** | `docs/00/seguridad.md:4`; `docs/00/Arquitectura_BFP_OHI.md:4` (`Versión: 2.1`) | Actualizar la referencia a v2.1 en `seguridad.md` (y cualquier otra cita v2.0 del cuerpo de docs del proyecto, no de la sección «Cambios v2.0» histórica) |
+| **H-04** | Observación | C-02/C-05 | `npm run build` no type-checkea `functions/**`: `tsconfig.json` incluye sólo `src` y `tsconfig.node.json` sólo `vite.config.ts`; las Functions pasan por ESLint, por la compilación de wrangler (esbuild, sin type-check) y por los tests de contrato | `tsconfig.json:22`, `tsconfig.node.json:14`, `package.json:12` | Sin acción en P0 (lint + tests cubren). En P1, añadir `tsconfig.functions.json` o incluir `functions` en `tsc --noEmit` del script `build` |
+| **H-05** | Observación — **CERRADO (pendiente de commit)** | C-01/C-13 | ADR-001 ya fue actualizado por el lead en el *working tree*: nueva sección «Actualización 2026-12-11 — corrección de H-01» que documenta default branch `main`, condición explícita `refs/heads/main`, `bypass_actors = []`, eliminación de `bootstrap` y H-02 diferido al PR de cierre. Sólo queda incluirlo en el commit documental | `git diff docs/00/ADR/ADR-001-bootstrap-repo-y-entorno.md` (sección «Actualización 2026-12-11»); E-17…E-19 | Incluir la modificación de ADR-001 en el commit documental; registrar la verificación en el reporte P0 |
+| **H-06** | Observación | C-03 | El APP_SHELL del service worker precarga `/index.html`, que en Pages responde `308` hacia `/`. Funciona (el SW sigue el redirect y la caché se pobló), pero es más limpio precargar `/` | `public/sw.js:13`; E-12 (308); E-13 (caché incluye `/index.html` y `/`) | P1: cambiar `'/index.html'` por `'/'` en `APP_SHELL` (opcional; no afecta P0) |
+| **H-07** | Observación | C-05/C-11 | `src/App.tsx` muestra `proyecto.unidad` (unidad de **captura**) en la tarjeta del proyecto; el pie sí dice «Caudales en m³/d». Conforme en P0 (no hay dibujo), pero en P2 el BFD debe rotularse siempre en m³/d (ADR-004, D-03) | `src/App.tsx:189-191,369`; ADR-004 D-03 | P2: el encabezado/leyenda del BFD siempre m³/d; la unidad de captura, como anotación secundaria |
 
 ---
 
-## 11. Anexo — verificación planificada (se ejecutará y registrará en el turno 2)
+## 7. Corrección de H-01 aplicada y verificada (registro)
 
-1. `git ls-files`, `git status --ignored --short`, `git remote -v`, `git branch -a`,
-   `git log --oneline --all`.
-2. Lectura íntegra de: `package.json`, `vite.config.*`, `tailwind.config.*`, `index.html`,
-   `public/manifest*`, `wrangler.toml`, `migrations/*.sql`, `functions/**`, `src/**`,
-   `tests/**`, `.github/workflows/ci.yml`, `.gitignore`, `README.md`, ADR y reporte.
-3. `git grep -n -i -E "supabase|hidria|api[_-]?key|secret|token|password"` sobre lo versionado,
-   **sin imprimir valores**; revisión manual de coincidencias.
-4. `git check-ignore -v .env .dev.vars` y lectura de `.env.example` (sólo nombres de variables).
-5. Build/lint/tests locales según scripts del `package.json`; migración D1 local; smoke.
-6. Cotejo de la API implementada contra `API-P0.md` ruta por ruta y validación por validación.
-7. Cotejo de la migración contra §4.2 campo por campo (columnas, tipos, defaults, CHECK,
-   UNIQUE, FK/cascada).
-8. Cotejo de marca/PWA: nombre del manifiesto, iconos, logo en dashboard/encabezados.
-9. Registro de cada resultado como `conforme`/`hallazgo`/`no verificable` con rutas y líneas.
-10. Redacción final del veredicto y entrega al lead con hallazgos ordenados por severidad.
+**Aplicada por el supervisor (settings de GitHub, sin tocar código):**
+
+1. Rama por defecto `bootstrap` → **`main`** (`PATCH /repos/... {"default_branch":"main"}`).
+2. Ruleset `proteccion-main` (id `29296563`): `conditions.ref_name.include` =
+   `["~DEFAULT_BRANCH", "refs/heads/main"]`; se mantienen `deletion`, `non_fast_forward` y
+   `required_status_checks` con los 4 contexts exactos; `bypass_actors` = 0 (reportado por el
+   supervisor; no visible en lectura pública).
+3. Rama auxiliar `bootstrap` eliminada.
+4. ADR-001 actualizado por el lead en el *working tree* (sección «Actualización
+   2026-12-11 — corrección de H-01»), verificado por el revisor; pendiente de commit documental.
+
+**Verificación independiente del revisor (v1.1, E-17…E-21):**
+
+- `repo.default_branch` = `"main"`; repo público y no fork.
+- `branches`: `main` → `protected: true`; `p0/scaffold` → `protected: false`;
+  `GET /git/ref/heads/bootstrap` → `404`; `refs/heads` sólo `main` y `p0/scaffold`.
+- Ruleset 29296563: `enforcement: active`; include `~DEFAULT_BRANCH` + `refs/heads/main`;
+  reglas deletion/non-fast-forward/4 checks; único ruleset del repositorio.
+- PR #1: base `main`, head `p0/scaffold@6176d48`; `mergeable: true`, `mergeable_state:
+  clean`.
+- CI: runs 48847361219 (`push`) y 48848317885 (`pull_request`) → `success` en `6176d48`;
+  check-runs `build`, `lint`, `d1-tests`, `e2e` → `completed/success`.
+
+**Conclusión:** H-01 cerrado; el criterio C-01 se satisface y no queda fundamento de VETO.
 
 ---
 
-## 12. Control de cambios
+## 8. Conformidad técnica resumida (para el lead)
+
+- **Código/migración/API/seguridad/smoke/tests/PWA: conformes.** 19/19 tests de contrato,
+  3/3 E2E, build y lint en verde, migración aplicada, esquema §4.2 exacto, endpoints
+  adversariales correctos, SW activo con caché, secretos y aislamiento verificados.
+- **Gobierno del repositorio: conforme y re-verificado** (H-01 cerrado): `main` es la rama por
+  defecto y está protegida por `proteccion-main` con los 4 checks, sin bypass visible;
+  `bootstrap` eliminada; PR #1 mergeable/clean con CI 4/4.
+- **Normativo (ADR-004):** sin discrepancia material en P0; las discrepancias D-01…D-07 y
+  ambigüedades son deuda P1–P4 y no condicionan P0. ADR-004 ratificado.
+- **Pendientes de cierre (no bloquean merge):** H-02 (reporte P0 en el PR de cierre, antes de
+  suspender). H-05 quedó cerrado con la actualización de ADR-001 ya presente en el *working
+  tree* (pendiente sólo de incluirla en el commit documental). H-03 y H-04/H-06/H-07 quedan
+  como mejoras menores para P1/P2.
+- **Autorización:** el revisor no mergea; el squash merge corresponde al supervisor conforme a
+  TEAM.md §3, después de este dictamen.
+
+---
+
+## 9. Aprobaciones y control
+
+| Rol | Nombre | Resultado |
+|---|---|---|
+| revisor-especificaciones | este dictamen (v1.1) | **SIN VETO** — H-01 cerrado y verificado; H-02…H-07 no bloqueantes |
+| qa-tester / supervisor | evidencia de CI runs 48847361219 y 48848317885; PR #1 clean | conformes (verificadas por el revisor por API) |
+| supervisor (lead) | squash merge y reporte de cierre | autorizado por el revisor (SIN VETO); el lead ejecuta merge y añade `reports/coding_team_report01.md` |
 
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
-| 0.1 | 2026-12-11 | revisor-especificaciones | Apertura: método, checklist y estado «en revisión»; sin veredicto por instrucción del lead |
+| 0.1 | 2026-12-11 | revisor-especificaciones | Apertura: método y checklist; sin veredicto (código en construcción) |
+| 1.0 | 2026-12-11 | revisor-especificaciones | Dictamen final sobre `6176d48`: **VETO** por H-01 (ruleset/default branch); resto conforme; H-02…H-07 registrados |
+| 1.1 | 2026-12-11 | revisor-especificaciones | Re-evaluación tras corrección de H-01 (default branch `main`, ruleset con `refs/heads/main`, `bootstrap` eliminada): **SIN VETO**; H-01 cerrado con evidencia E-17…E-21; H-05 cerrado con la actualización de ADR-001 en el working tree; H-02…H-07 sin cambios de severidad |

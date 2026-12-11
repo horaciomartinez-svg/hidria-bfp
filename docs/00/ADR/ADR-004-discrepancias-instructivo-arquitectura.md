@@ -2,7 +2,8 @@
 
 - **Fecha:** 2026-12-11
 - **Autor:** revisor-especificaciones · bfp_coding_team
-- **Decisor:** supervisor (lead) — **estado: propuesto, pendiente de ratificación**
+- **Decisor:** supervisor (lead) — **estado: RATIFICADO el 2026-12-11 como registro
+  normativo** (las resoluciones R-1…R-9 quedan como propuestas para el inicio de P1)
 - **Ámbito:** fase P0 (rama `p0/scaffold`) y planificación P1–P4
 - **Norma de precedencia:** DA-BFP-1 (Arquitectura §2) y TEAM.md §4 — *ante discrepancia de
   contenido o dibujo, manda el Instructivo SRHDS*.
@@ -305,9 +306,13 @@ queda para P2.
 | R-8 | Conteo de palabras 2–5 como aviso, no bloqueo (siglas válidas) | I-01 | P1 |
 | R-9 | Contador persistente de códigos en P1 (no reutilización) | A-14 | P1 (migración) |
 
-Si el lead no ratifica alguna resolución, debe quedar registrada la decisión alternativa y su
-consecuencia normativa (p. ej., aceptar la desviación de §3.7 en el reporte de cierre). Este
-ADR se actualizará con el estado final de cada R antes del cierre de P0.
+**Ratificación (2026-12-11):** el supervisor ratificó este ADR como **registro normativo**:
+las discrepancias D-01…D-07 y las ambigüedades A-01…A-14 quedan registradas como deuda de
+P1–P4 y **ninguna es bloqueante de P0**. Las resoluciones R-1…R-9 **no se consideran
+ratificadas todavía**: son propuestas que el lead decidirá al inicio de P1. Para cada R no
+ratificada debe quedar registrada la decisión alternativa y su consecuencia normativa (p. ej.,
+aceptar la desviación de §3.7 en el reporte de cierre). Este ADR se actualizará con el estado
+final de cada R antes de implementar la materia correspondiente.
 
 ---
 
@@ -336,10 +341,14 @@ ADR se actualizará con el estado final de cada R antes del cierre de P0.
 - La verificación aritmética de §6 se hizo manualmente sobre las tablas del Instructivo.
 - Al redactar este ADR el árbol de P0 estaba en construcción (existían `wrangler.toml`,
   `migrations/0001_init.sql`, `.github/workflows/ci.yml` y ADR-001; el scaffold, Functions y
-  tests aún no estaban completos). Este ADR no depende del código; el dictamen P0 sí, y se
-  emitirá en el segundo turno solicitado por el lead.
+  tests aún no estaban completos). Este ADR no depende del código; el dictamen P0 sí. El
+  dictamen se emitió el 2026-12-11 sobre el commit `6176d48` en `docs/00/P0-dictamen.md`
+  (v1.0 con VETO por H-01, un hallazgo de configuración del repositorio —el ruleset protegía
+  la rama por defecto `bootstrap` y no `main`— **ajeno a la fidelidad normativa**; v1.1 con
+  **SIN VETO** tras la corrección de H-01 verificada por API). ADR-004 no es fundamento de
+  ningún VETO de P0.
 - No se modificó ningún archivo de código ni de configuración; el único producto de este
-  trabajo son este ADR y el esqueleto de `docs/00/P0-dictamen.md`.
+  trabajo son este ADR y el dictamen `docs/00/P0-dictamen.md`.
 
 ---
 
@@ -348,3 +357,5 @@ ADR se actualizará con el estado final de cada R antes del cierre de P0.
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
 | 0.1 | 2026-12-11 | revisor-especificaciones | Borrador inicial para ratificación del lead (P0 en curso) |
+| 1.0 | 2026-12-11 | revisor-especificaciones | Ratificado por el supervisor como registro normativo; R-1…R-9 pendientes de decisión en P1; añadida referencia al dictamen P0 emitido sobre `6176d48` |
+| 1.1 | 2026-12-11 | revisor-especificaciones | Actualizada la referencia al dictamen P0 v1.1 (**SIN VETO** tras corrección verificada de H-01); contenido normativo sin cambios |
