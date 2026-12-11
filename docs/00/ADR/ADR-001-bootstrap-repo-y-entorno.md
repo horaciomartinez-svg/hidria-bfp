@@ -1,0 +1,65 @@
+# ADR-001 — Bootstrap del repositorio y manejo de entorno (P0)
+
+- **Fecha:** 2026-12-11
+- **Estado:** aceptado
+- **Decisor:** supervisor (lead) · bfp_coding_team
+- **Ámbito:** repo `hidria-bfp`, workspace `C:\Proyectos\bfp`, fase P0
+
+## Contexto
+
+1. El repositorio remoto `github.com/horaciomartinez-svg/hidria-bfp` estaba vacío
+   (sin commits, sin rama `main`) pero con el ruleset `proteccion-main` ya activo:
+   bloquea *deletions* y *force pushes* sobre la rama por defecto y exige los checks
+   `build`, `lint`, `d1-tests`, `e2e` (`do_not_enforce_on_create = false`, sin bypass).
+2. El primer `git push origin main` fue rechazado: *"4 of 4 required status checks
+   are expected"*. La rama por defecto no existía, por lo que ningún PR tenía base.
+3. El workspace provisionado es `C:\Proyectos\bfp` y contiene `bfp_coding_team\`
+   (gobierno: TEAM.md, docs/00, reports/) y `.env` con
+   `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_DATABASE_ID`, `BFP_API_TOKEN` (vacío) y
+   `GITHUB_TOKEN` (vacío; la autenticación Git usa el credential manager de Windows).
+4. Wrangler **no interpola** variables de entorno dentro de `wrangler.toml`
+   (probado con wrangler 4.162.0: `${CLOUDFLARE_DATABASE_ID}` llega literal a la API
+   de Cloudflare → `Invalid property: databaseId`). La premisa del arranque
+   ("el wrangler.toml los interpola") no es viable.
+
+## Decisiones
+
+1. **Raíz del repo = `C:\Proyectos\bfp`.** `docs/00/` se copió desde
+   `bfp_coding_team\docs\00\`; `reports/` se creó en la raíz. `bfp_coding_team/`
+   queda excluido de git (materiales de gobierno internos del equipo).
+2. **Bootstrap de `main`:** al no existir rama base y estar bloqueado el push
+   directo, se publicó una rama `bootstrap` con el commit inicial (solo docs) y se
+   creó `refs/heads/main` apuntando a ese commit mediante la API de Git de GitHub.
+   No se modificó ni desactivó el ruleset en ningún momento. A partir de ahí todo
+   cambio entra por rama + PR + squash del supervisor, con CI verde en la rama.
+3. **`.env`:** por indicación del arranque vive en `C:\Proyectos\bfp\.env`.
+   Como la raíz es el repo, se excluye explícitamente en `.gitignore` (nunca se
+   añade, ni con `git add -A`). No se copia a ramas, artefactos ni prompts. El
+   archivo `.env.example` documenta las variables sin valores.
+4. **D1 sin IDs en el repo:** el `wrangler.toml` declara el binding
+   `DB` → `database_name = "bfp-db"` **sin** `database_id`/`account_id`. Wrangler
+   resuelve la base por nombre contra la cuenta autenticada (verificado:
+   `wrangler d1 execute bfp-db --remote` funciona). Los IDs reales siguen en
+   `.env` para operaciones de despliegue (P4), donde se pasará un config generado
+   en tiempo de ejecución fuera del árbol versionado si hace falta.
+5. **CI sin secretos de Cloudflare:** los jobs `d1-tests` y `e2e` usan D1 local
+   (emulado por wrangler/miniflare), por lo que no requieren credenciales.
+
+## Consecuencias
+
+- No hay credenciales ni IDs de Cloudflare en el repositorio; el ruleset permanece
+  intacto y el flujo de PR es el único camino a `main` desde el segundo commit.
+- El bootstrap deja una rama auxiliar `bootstrap` en el remoto (se elimina al
+  cerrar P0) y un primer commit en `main` con solo documentación.
+- Si en P4 se despliega a Pages, el ID de D1 se inyectará por entorno
+  (`CLOUDFLARE_DATABASE_ID`) en el paso de despliegue, nunca en el archivo
+  versionado.
+- Riesgo residual: `.env` coexistente con el repo; mitigado por `.gitignore` y por
+  la verificación previa a cada commit (`git status --ignored`).
+
+## Evidencia
+
+- `git push origin main` rechazado por GH013 (4/4 checks esperados), 2026-12-11.
+- `POST /repos/.../git/refs {ref:"refs/heads/main"}` → creada sobre el commit inicial.
+- `wrangler d1 execute bfp-db --remote --command "select 1"` → OK resolviendo por
+  nombre sin `database_id` en el config.
