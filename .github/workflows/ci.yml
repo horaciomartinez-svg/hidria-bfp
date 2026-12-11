@@ -1,0 +1,121 @@
+# CI de SnapFlowH2O (BFD MD-OHI) — fase P0
+# El ruleset `proteccion-main` exige EXACTAMENTE los check contexts
+# `build`, `lint`, `d1-tests` y `e2e`: los ids y los `name` de los jobs
+# deben permanecer iguales a esos literales.
+#
+# Sin secretos: `d1-tests` y `e2e` usan D1 local emulado por wrangler/miniflare
+# (ver ADR-001) y no requieren credenciales de Cloudflare ni de GitHub.
+name: CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  # Evita el prompt de telemetría de wrangler en runners no interactivos.
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+
+  d1-tests:
+    name: d1-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Versiones (diagnóstico)
+        run: |
+          node --version
+          npm --version
+          npx wrangler --version
+      - name: D1 local + smoke test de la API
+        run: npm run test:d1
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Install Playwright (Chromium)
+        run: npx playwright install --with-deps chromium
+      - name: Versiones (diagnóstico)
+        run: |
+          node --version
+          npx playwright --version
+      - name: E2E (Playwright)
+        run: npm run test:e2e
+      - name: Subir reporte de Playwright (si falla)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7

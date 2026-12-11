@@ -1,0 +1,25 @@
+# SnapFlowH2O — Cloudflare Pages + D1 (fase P0)
+# ---------------------------------------------------------------------
+# ADR-001: este archivo NO contiene database_id ni account_id. Wrangler
+# resuelve la base por `database_name` contra la cuenta autenticada, y
+# los IDs reales viven en .env (nunca versionado). No interpolar
+# variables de entorno en wrangler.toml: wrangler no las expande y el
+# valor literal `${...}` llega a la API de Cloudflare.
+# ADR-002: migraciones en migrations/, aplicadas con
+#   npx wrangler d1 migrations apply bfp-db --local   (emulada, CI)
+#   npx wrangler d1 migrations apply bfp-db --remote  (D1 real)
+# ---------------------------------------------------------------------
+
+name = "snapflowh2o"
+
+# Fecha de compatibilidad del runtime: igual a la build de workerd
+# instalada (1.20261113.1), la más reciente soportada por wrangler 4.162.0.
+compatibility_date = "2026-11-13"
+
+# Proyecto Pages: el build de Vite se publica desde dist/ (lo genera dev-frontend).
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "bfp-db"
+migrations_dir = "migrations"
