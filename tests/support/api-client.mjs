@@ -18,13 +18,17 @@ export function crearApi(baseUrl) {
     throw new Error('crearApi requiere la URL base de la API (BFP_TEST_BASE_URL).');
   }
   return async function api(ruta, opciones = {}) {
-    const { method = 'GET', body, headers = {}, base = baseUrl } = opciones;
+    const { method = 'GET', body, rawBody, headers = {}, base = baseUrl } = opciones;
     const init = {
       method,
       headers: { accept: 'application/json', ...headers },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     };
-    if (body !== undefined) {
+    if (rawBody !== undefined) {
+      // Cuerpo crudo para probar JSON malformado (no se serializa).
+      init.headers['content-type'] = init.headers['content-type'] ?? 'application/json';
+      init.body = rawBody;
+    } else if (body !== undefined) {
       init.headers['content-type'] = 'application/json';
       init.body = JSON.stringify(body);
     }

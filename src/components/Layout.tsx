@@ -56,7 +56,7 @@ export default function Layout() {
               </NavLink>
             </nav>
             <span className="rounded-full border border-brand-emerald/30 bg-brand-emerald/10 px-3 py-1 text-xs font-semibold text-brand-emerald">
-              P1 · Captura
+              P2 · Dibujo
             </span>
           </div>
         </div>

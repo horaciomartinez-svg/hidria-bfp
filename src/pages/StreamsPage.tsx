@@ -195,6 +195,24 @@ export default function StreamsPage() {
           hayDatos={corrientes.length > 0 && bloques.length > 0}
         />
       </div>
+
+      <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-brand-turquoise/30 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-base font-semibold text-brand-charcoal">
+            Paso siguiente: personalizar el diseño
+          </h2>
+          <p className="mt-1 text-sm text-slate-600">
+            Ajusta líneas, cuadros y fuente con vista previa en vivo y luego revisa el
+            diagrama completo.
+          </p>
+        </div>
+        <Link
+          to={`/personalizar/${proyecto.id}`}
+          className="boton-primario shrink-0 self-start sm:self-auto"
+        >
+          Continuar a personalizar ›
+        </Link>
+      </div>
     </div>
   )
 }

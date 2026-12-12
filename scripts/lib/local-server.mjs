@@ -115,9 +115,10 @@ export function capturarWrangler(args, options = {}) {
 
 /**
  * Vuelca el esquema real de la D1 local (migraciones aplicadas, tablas y
- * columnas de P1) a un archivo JSON que consume `tests/d1/api-p1.test.mjs`.
- * Es la evidencia verificable de la migración 0002 dentro del job `d1-tests`:
- * el runner de tests habla solo HTTP, así que la estructura se consulta aquí.
+ * columnas) a un archivo JSON que consumen las suites `tests/d1/api-p1` y
+ * `tests/d1/api-p2`. Es la evidencia verificable de las migraciones 0002 y
+ * 0003 dentro del job `d1-tests`: el runner de tests habla solo HTTP, así que
+ * la estructura se consulta aquí.
  */
 export async function volcarEsquema(persistDir, archivoSalida) {
   const consulta = [
@@ -126,6 +127,7 @@ export async function volcarEsquema(persistDir, archivoSalida) {
     "SELECT name, type, [notnull] FROM pragma_table_info('bfp_contadores_codigo')",
     "SELECT name, type, [notnull] FROM pragma_table_info('bfp_codigos_historicos')",
     'SELECT name FROM d1_migrations ORDER BY id',
+    "SELECT name, type, [notnull] FROM pragma_table_info('bfp_disenos')",
   ].join('; ');
 
   const { codigo, stdout, stderr } = await capturarWrangler([
@@ -149,14 +151,20 @@ export async function volcarEsquema(persistDir, archivoSalida) {
   } catch {
     throw new Error(`No se pudo parsear el JSON del volcado de esquema D1:\n${stdout.slice(0, 1000)}`);
   }
-  if (!Array.isArray(resultados) || resultados.length < 5) {
+  if (!Array.isArray(resultados) || resultados.length < 6) {
     throw new Error(
       `Volcado de esquema D1 incompleto (${Array.isArray(resultados) ? resultados.length : 'no-array'} resultados).`,
     );
   }
 
-  const [tablas, columnasCorrientes, columnasContadores, columnasHistoricos, migraciones] =
-    resultados.map((resultado) => resultado?.results ?? []);
+  const [
+    tablas,
+    columnasCorrientes,
+    columnasContadores,
+    columnasHistoricos,
+    migraciones,
+    columnasDisenos,
+  ] = resultados.map((resultado) => resultado?.results ?? []);
 
   const esquema = {
     generado_en: new Date().toISOString(),
@@ -165,6 +173,7 @@ export async function volcarEsquema(persistDir, archivoSalida) {
     columnas_corrientes: columnasCorrientes ?? [],
     columnas_contadores: columnasContadores ?? [],
     columnas_historicos: columnasHistoricos ?? [],
+    columnas_disenos: columnasDisenos ?? [],
   };
   writeFileSync(archivoSalida, JSON.stringify(esquema, null, 2));
   return esquema;

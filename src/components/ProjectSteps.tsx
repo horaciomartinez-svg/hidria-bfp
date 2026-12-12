@@ -1,12 +1,25 @@
 import { Link } from 'react-router-dom'
 
-export type PasoProyecto = 'datos' | 'bloques' | 'corrientes'
+export type PasoProyecto =
+  | 'datos'
+  | 'bloques'
+  | 'corrientes'
+  | 'personalizar'
+  | 'diagrama'
 
 const PASOS: readonly { clave: PasoProyecto; numero: number; etiqueta: string; ruta: string }[] = [
   { clave: 'datos', numero: 1, etiqueta: 'Datos generales', ruta: '' },
   { clave: 'bloques', numero: 2, etiqueta: 'Bloques', ruta: '/bloques' },
-  { clave: 'corrientes', numero: 3, etiqueta: 'Corrientes y validación', ruta: '/corrientes' },
+  { clave: 'corrientes', numero: 3, etiqueta: 'Corrientes', ruta: '/corrientes' },
+  { clave: 'personalizar', numero: 4, etiqueta: 'Personalizar', ruta: 'personalizar' },
+  { clave: 'diagrama', numero: 5, etiqueta: 'Diagrama', ruta: 'diagrama' },
 ]
+
+function urlPaso(proyectoId: number, paso: { clave: PasoProyecto; ruta: string }): string {
+  if (paso.clave === 'personalizar') return `/personalizar/${proyectoId}`
+  if (paso.clave === 'diagrama') return `/diagrama/${proyectoId}`
+  return `/editar/${proyectoId}${paso.ruta}`
+}
 
 export function ProjectSteps({
   proyectoId,
@@ -15,12 +28,13 @@ export function ProjectSteps({
   proyectoId: number
   activo: PasoProyecto
 }) {
+  const indiceActivo = PASOS.findIndex((paso) => paso.clave === activo)
   return (
     <nav aria-label="Pasos del proyecto BFD" className="mb-6">
       <ol className="flex flex-wrap items-center gap-2">
         {PASOS.map((paso, indice) => {
-          const esActivo = paso.clave === activo
-          const anterior = PASOS.findIndex((candidato) => candidato.clave === activo) > indice
+          const esActivo = indice === indiceActivo
+          const anterior = indice < indiceActivo
           return (
             <li key={paso.clave} className="flex items-center gap-2">
               {indice > 0 ? (
@@ -29,7 +43,7 @@ export function ProjectSteps({
                 </span>
               ) : null}
               <Link
-                to={`/editar/${proyectoId}${paso.ruta}`}
+                to={urlPaso(proyectoId, paso)}
                 aria-current={esActivo ? 'step' : undefined}
                 className={[
                   'inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm transition',

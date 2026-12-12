@@ -4,7 +4,8 @@
 - **Autor:** revisor-especificaciones · bfp_coding_team
 - **Decisor:** supervisor (lead) y responsable — **estado: registro normativo RATIFICADO**
   (2026-12-11) y **resoluciones R-1…R-9 e interpretaciones A-01…A-14 ratificadas por el
-  responsable el 2026-12-12 (vinculantes, no se reabren)**; implementación P1 en §10–§11
+  responsable el 2026-12-12 (vinculantes, no se reabren)**; implementación P1 en §10–§11;
+  **adenda A-03 (O-01) ratificada en §12**
 - **Ámbito:** fase P0 (rama `p0/scaffold`) y planificación P1–P4
 - **Norma de precedencia:** DA-BFP-1 (Arquitectura §2) y TEAM.md §4 — *ante discrepancia de
   contenido o dibujo, manda el Instructivo SRHDS*.
@@ -455,7 +456,50 @@ hallazgo con severidad en `docs/00/P1-dictamen.md`.
 
 ---
 
-## 12. Control de cambios
+## 12. Adenda ratificada A-03 (O-01) — rutas terminales y RB-BFP-11
+
+- **Fecha:** 2026-12-12 · **Ratificación:** responsable (orden O-01 al arrancar P2)
+- **Estado:** **vinculante**; precisa la interpretación A-03 sin reabrir ninguna R/A ratificada.
+
+**Contexto.** El responsable ratificó A-03 el 2026-12-12 (v1.2 §4 y §10). Al integrar P1 se
+detectó (dictamen P1, observación O-01) que la redacción literal —«todo camino que continúe por
+bloques termina en categoría 6»— podía leerse de forma más estricta que el propio Instructivo y
+que la implementación de `bfpGraph`. El supervisor ratificó la adenda de ADR-007 («Adendas de
+implementación», punto 1) y el responsable ordenó su registro formal como O-01. Esta sección la
+incorpora como **interpretación de registro**; no cambia el catálogo de tipos, las migraciones ni
+ninguna R/A.
+
+**Adenda (texto vinculante).**
+
+1. Un **camino interno** (cadena de corrientes `salida_bloque`) puede terminar en un bloque
+   **no-EVA** si ese bloque emite una **salida externa**: `perdida_evap` (atmósfera, A-01),
+   producto/agua incorporada (`salida_sistema` por A-02b) o, cuando corresponda, un retiro que
+   parta de EVA.
+2. `RB-BFP-11` se marca **solo** ante: (a) un **dead-end interno sin ninguna salida declarada**,
+   o (b) un **ciclo** que no alcance un terminal EVA/atmósfera/producto. **No se exige que todo
+   camino termine en un bloque EVA.**
+3. Se conservan las reglas de categoría ya ratificadas: `salida_sistema` y `retiro_lodos` sólo
+   desde categoría 6, salvo la excepción A-02b (§11); `perdida_evap` puede partir de cualquier
+   bloque (A-01). La **última etapa con descarga/retiro externo** sigue siendo una evacuación.
+
+**Sin reapertura.** A-03 sigue ratificada; esta adenda es su lectura de registro para la
+implementación y el checklist. Los tres fixtures del Instructivo cumplen ambas lecturas (todas
+sus rutas internas alcanzan un terminal válido y/o emiten salidas externas), por lo que no se
+modifica ningún dato normativo ni fixture.
+
+**Implementación y verificación.** Ya implementada en `src/lib/bfpGraph.ts` (verificación de
+rutas A-03: un nodo no-EVA es terminal válido si emite salida externa; ciclo/dead-end ⇒
+`RB-BFP-11`), cubierta por los tests unitarios (p. ej. «circuito cerrado … error A-03») y
+verificada en el dictamen P1 (O-01). P2 no debe alterar esta semántica; P3 la usará en el
+checklist §8.1. Trazabilidad: ADR-007 adenda 1; ADR-009 L7 (O-01); dictamen P1 §7 O-01;
+task-21 (P2-F).
+
+**Relación con O-02.** O-02 («texto de ayuda de `BlocksTable` con \|Δ%\| < 5») es una corrección
+de UI (ADR-009 L7) y no forma parte de este ADR; se verifica en el dictamen P2.
+
+---
+
+## 13. Control de cambios
 
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
@@ -463,3 +507,4 @@ hallazgo con severidad en `docs/00/P1-dictamen.md`.
 | 1.0 | 2026-12-11 | revisor-especificaciones | Ratificado por el supervisor como registro normativo; R-1…R-9 pendientes de decisión en P1; añadida referencia al dictamen P0 emitido sobre `6176d48` |
 | 1.1 | 2026-12-11 | revisor-especificaciones | Actualizada la referencia al dictamen P0 v1.1 (**SIN VETO** tras corrección verificada de H-01); contenido normativo sin cambios |
 | 1.2 | 2026-12-12 | revisor-especificaciones | **Ratificación del responsable (2026-12-12)** de R-1…R-9 y A-01…A-14 (vinculantes) e implementación P1 de cada una (§10); nueva excepción normativa «agua incorporada al producto» A-02b (§11); órdenes H-03/H-04/H-06 y enmienda `database_id` (§10.3) |
+| 1.3 | 2026-12-12 | revisor-especificaciones | **O-01:** registrada la adenda ratificada A-03 (§12): camino interno puede terminar en bloque no-EVA con salida externa; RB-BFP-11 sólo dead-end interno o ciclo. Sin reapertura de R/A ni cambios de datos |

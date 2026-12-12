@@ -1,13 +1,13 @@
 # ADR-002 — Migración D1 de la fase P0 (`bfp-db`)
 
 - **Fecha:** 2026-12-11 · **Actualizado:** 2026-12-12 (P1: enmienda `database_id` y
-  migración 0002 — ver §9)
+  migración 0002 — §9; P2: migración 0003 `bfp_disenos` — §10)
 - **Estado:** aceptado
 - **Decisor:** `arquitecto-d1` · **Revisión:** supervisor (`lead`), `revisor-especificaciones`
 - **Ámbito:** `migrations/0001_init.sql`, `migrations/0002_contadores_y_fuente_dato.sql`,
-  `wrangler.toml` · fases P0 y P1 · base D1 `bfp-db`
+  `migrations/0003_disenos.sql`, `wrangler.toml` · fases P0, P1 y P2 · base D1 `bfp-db`
 - **Normativa:** `docs/00/Arquitectura_BFP_OHI.md` §4.2, §4.2b, §4.5 · `docs/00/API-P0.md` ·
-  `docs/00/API-P1.md` · ADR-001 · ADR-007
+  `docs/00/API-P1.md` · `docs/00/API-P2.md` · ADR-001 · ADR-007 · ADR-009
 
 ## 1. Contexto
 
@@ -330,3 +330,72 @@ directorio eliminado al terminar) y con `wrangler d1 execute`:
 5. `bfp_disenos` (P2) entrará como migración `0003`; no toca 0001/0002.
 6. `database_id` queda como identificador público versionado; el riesgo de filtrar
    credenciales sigue limitado a `account_id`/tokens, que no están en el repo.
+
+---
+
+## 10. Actualización 2026-12-12 — migración 0003 `bfp_disenos` (P2)
+
+> Se añade al histórico; las secciones 1–9 no se reescriben.
+
+### 10.1 Decisión
+
+`migrations/0003_disenos.sql` (aditiva: no toca 0001/0002 ni las tablas P0/P1)
+crea la persistencia del diseño personalizado según ADR-009 §L3 y
+`docs/00/API-P2.md` §1:
+
+```sql
+CREATE TABLE bfp_disenos (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  proyecto_id INTEGER NOT NULL UNIQUE REFERENCES bfp_proyectos(id) ON DELETE CASCADE,
+  parametros  TEXT    NOT NULL CHECK (json_valid(parametros)),
+  created_at  TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at  TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+```
+
+- **Un diseño por proyecto** (`UNIQUE(proyecto_id)`; el índice único que crea SQLite
+  cubre el acceso de la API y el `ON CONFLICT(proyecto_id)`, sin índices extra).
+- **`parametros` en JSON** (decisión ratificada, ADR-009 L3): contiene
+  `color_linea`, `estilo_cuadro`, `fuente`, `color_fuente` y `tamano_texto:"auto"`
+  (`docs/00/API-P2.md` §1). Sustituye a las columnas fijas de Arquitectura §4.2b
+  para el diseño del proyecto: el JSON evoluciona sin migraciones por cada
+  parámetro nuevo. La validación de dominio (hex `^#[0-9a-fA-F]{6}$`, catálogos de
+  estilo/fuente, `tamano_texto === "auto"`) vive en el Worker.
+- **`CHECK (json_valid(parametros))` se conserva.** Se probó que D1 lo admite, tanto
+  en el emulador local de wrangler 4.173.1 como en el D1 remoto (JSON construido con
+  `char()` para evitar artefactos de shell: `json_valid` = 1 para `{}`, `[]`, `null`;
+  `json_type`/`json_extract` correctos). No hizo falta degradar a validación solo en
+  el Worker.
+- **`updated_at` lo actualiza el Worker** en cada PUT (`datetime('now')`), igual que
+  hace `guardarDiseno` en `functions/_lib/repositorio.ts`; no se añade trigger en P2.
+- **Presets por empresa** (`proyecto_id` NULL, §4.2b) siguen fuera de P2 (P4). Riesgo
+  registrado: SQLite no permite relajar el `NOT NULL`/`UNIQUE` existentes in situ;
+  si P4 los añade habrá que hacer reconstrucción de tabla (migración 0004 con el
+  procedimiento de 12 pasos de SQLite: crear tabla nueva, copiar, renombrar).
+
+### 10.2 Aplicación y verificación (2026-12-12)
+
+- **Local**: `npx wrangler d1 migrations apply bfp-db --local` → `0003_disenos.sql`
+  ✅ (2 comandos), sobre el estado que ya tenía 0001+0002; `migrations list --local`
+  → al día. Además se probó la ruta de instalación limpia (0001+0002+0003 desde
+  cero) en un estado desechable: ✅, y se verificó que `0001`/`0002` siguen
+  aplicando sin cambios.
+- **Remoto**: `--remote` → `Executed 2 commands in 0.86ms`, ✅;
+  `migrations list --remote` → al día; `d1_migrations` = `0001_init.sql`,
+  `0002_contadores_y_fuente_dato.sql`, `0003_disenos.sql`.
+- **Esquema remoto verificado**: `bfp_disenos` con `id` (pk),
+  `proyecto_id INTEGER NOT NULL`, `parametros TEXT NOT NULL`,
+  `created_at`/`updated_at TEXT NOT NULL`; índice `sqlite_autoindex_bfp_disenos_1`;
+  `pragma foreign_key_list` → `bfp_proyectos(id) ON DELETE CASCADE`.
+- **Comportamiento probado (local y remoto)**: insert válido con
+  `json_valid(parametros)=1`; JSON inválido → `CHECK constraint failed:
+  json_valid(parametros)`; segundo diseño del mismo proyecto → `UNIQUE constraint
+  failed: bfp_disenos.proyecto_id`; `proyecto_id` inexistente → `FOREIGN KEY
+  constraint failed`; UPSERT por `proyecto_id` conserva el `id` y actualiza
+  `parametros`/`updated_at`; borrar el proyecto elimina el diseño por cascada.
+- **Limpieza remota**: la fila y el proyecto de prueba (id 9201) se borraron; quedan
+  0 proyectos y 0 diseños, y `sqlite_sequence` se restableció (solo conserva el
+  contador interno de `d1_migrations`).
+- `bfp_disenos` no altera datos ni rutas P0/P1; `functions/_lib/repositorio.ts`
+  (`obtenerDiseno`/`guardarDiseno`) ya consume exactamente estas columnas y el
+  `ON CONFLICT(proyecto_id)`.

@@ -84,6 +84,12 @@ function TarjetaProyecto({ proyecto }: { proyecto: Proyecto }) {
         <Link to={`/editar/${proyecto.id}/corrientes`} className="boton-mini">
           Corrientes
         </Link>
+        <Link to={`/personalizar/${proyecto.id}`} className="boton-mini">
+          Diseño
+        </Link>
+        <Link to={`/diagrama/${proyecto.id}`} className="boton-mini">
+          Diagrama
+        </Link>
       </nav>
     </article>
   )
@@ -119,7 +125,7 @@ export default function ProjectListPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-turquoise">
-            Fase P1 · Captura
+            Fase P2 · Dibujo
           </p>
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-brand-blue sm:text-3xl">
             Proyectos BFD
@@ -135,9 +141,9 @@ export default function ProjectListPage() {
       </div>
 
       <div className="mt-5">
-        <Aviso tono="info" titulo="Alcance de la fase P1">
-          Captura completa de datos generales, bloques y corrientes, con validación de
-          balance global y por bloque. El diagrama y la exportación llegan en P2/P3.
+        <Aviso tono="info" titulo="Alcance de la fase P2">
+          Captura y validación (P1), más el diagrama BFD en SVG y la personalización del
+          diseño (P2). La exportación PNG/PDF/JSON y el checklist completo llegan en P3.
         </Aviso>
       </div>
 
