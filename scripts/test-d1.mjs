@@ -28,7 +28,7 @@
 
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 import {
@@ -42,6 +42,7 @@ import {
   startPagesDev,
   waitForHealth,
   rutaRepo,
+  volcarEsquema,
 } from './lib/local-server.mjs';
 
 const PERSIST_DIR = '.wrangler/test-state';
@@ -50,8 +51,19 @@ const PUERTO_AUTH = Number(process.env.BFP_TEST_AUTH_PORT ?? 8790);
 const STARTUP_TIMEOUT_MS = Number(process.env.BFP_TEST_STARTUP_TIMEOUT_MS ?? 120_000);
 const TEST_TIMEOUT_MS = Number(process.env.BFP_TEST_TIMEOUT_MS ?? 180_000);
 const TOKEN = process.env.BFP_TEST_TOKEN || `bfp-test-${randomUUID()}`;
-const ARCHIVO_TESTS = path.join('tests', 'd1', 'api-p0.test.mjs');
+const DIR_TESTS = path.join('tests', 'd1');
+/** Volcado del esquema D1 (evidencia de la migración 0002) para los tests. */
+const ARCHIVO_ESQUEMA = path.join(rutaRepo('.wrangler'), 'test-state-schema.json');
 const ARCHIVO_CERRADURA = path.join(REPO_ROOT, '.wrangler', 'test-d1.lock');
+
+/** Archivos `*.test.mjs` de tests/d1, ordenados para una ejecución determinista. */
+function archivosDeTests() {
+  const absoluto = path.join(REPO_ROOT, DIR_TESTS);
+  return readdirSync(absoluto)
+    .filter((archivo) => archivo.endsWith('.test.mjs'))
+    .sort()
+    .map((archivo) => path.join(DIR_TESTS, archivo));
+}
 
 /** true si el PID existe (o existe pero no tenemos permiso para señalizarlo). */
 function pidVivo(pid) {
@@ -140,16 +152,23 @@ for (const senal of ['SIGINT', 'SIGTERM']) {
 /** Ejecuta `node --test` y resuelve con su exit code (124 si excede el límite). */
 function ejecutarNodeTest() {
   return new Promise((resolve) => {
-    const hijo = spawn(process.execPath, ['--test', '--test-reporter=spec', ARCHIVO_TESTS], {
-      cwd: REPO_ROOT,
-      stdio: 'inherit',
-      env: {
-        ...process.env,
-        BFP_TEST_BASE_URL: `http://127.0.0.1:${PUERTO}`,
-        BFP_TEST_TOKEN_BASE_URL: `http://127.0.0.1:${PUERTO_AUTH}`,
-        BFP_TEST_TOKEN: TOKEN,
+    // --test-concurrency=1: los archivos comparten la misma API/D1 y las
+    // fixtures del Instructivo; correrlos en serie evita interferencias.
+    const hijo = spawn(
+      process.execPath,
+      ['--test', '--test-reporter=spec', '--test-concurrency=1', ...archivosDeTests()],
+      {
+        cwd: REPO_ROOT,
+        stdio: 'inherit',
+        env: {
+          ...process.env,
+          BFP_TEST_BASE_URL: `http://127.0.0.1:${PUERTO}`,
+          BFP_TEST_TOKEN_BASE_URL: `http://127.0.0.1:${PUERTO_AUTH}`,
+          BFP_TEST_TOKEN: TOKEN,
+          BFP_TEST_SCHEMA_FILE: ARCHIVO_ESQUEMA,
+        },
       },
-    });
+    );
 
     let temporizador = null;
     const limpiar = () => {
@@ -237,6 +256,11 @@ async function principal() {
 
   await applyLocalMigrations(PERSIST_DIR);
 
+  // Evidencia de la migración 0002 para los tests: el runner habla solo HTTP,
+  // así que el esquema (tablas/columnas/migraciones aplicadas) se vuelca aquí.
+  log('volcando esquema D1 local (migración 0002) para las pruebas...');
+  await volcarEsquema(PERSIST_DIR, ARCHIVO_ESQUEMA);
+
   log(`levantando app sin token en http://127.0.0.1:${PUERTO} ...`);
   await levantarServidor({
     puerto: PUERTO,
@@ -251,7 +275,7 @@ async function principal() {
     token: TOKEN,
   });
 
-  log('servidores listos; ejecutando node:test (tests/d1/api-p0.test.mjs)...');
+  log('servidores listos; ejecutando node:test (tests/d1/*.test.mjs)...');
 
   return ejecutarNodeTest();
 }
@@ -268,7 +292,7 @@ try {
 }
 
 if (codigoSalida === 0) {
-  log('resultado: OK — contrato API-P0 §4 en verde.');
+  log('resultado: OK — contratos API-P0 y API-P1 en verde.');
 } else {
   logError(`resultado: FALLÓ (exit code ${codigoSalida}).`);
 }

@@ -21,7 +21,7 @@
  */
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -92,6 +92,82 @@ export function runWrangler(args, options = {}) {
     hijo.on('error', reject);
     hijo.on('close', (codigo) => resolve(codigo ?? 1));
   });
+}
+
+/** Ejecuta wrangler capturando stdout/stderr (para consultas JSON). */
+export function capturarWrangler(args, options = {}) {
+  return new Promise((resolve, reject) => {
+    const hijo = spawnWrangler(args, { stdio: ['ignore', 'pipe', 'pipe'], ...options });
+    let stdout = '';
+    let stderr = '';
+    hijo.stdout?.setEncoding('utf8');
+    hijo.stderr?.setEncoding('utf8');
+    hijo.stdout?.on('data', (trozo) => {
+      stdout += trozo;
+    });
+    hijo.stderr?.on('data', (trozo) => {
+      stderr += trozo;
+    });
+    hijo.on('error', reject);
+    hijo.on('close', (codigo) => resolve({ codigo: codigo ?? 1, stdout, stderr }));
+  });
+}
+
+/**
+ * Vuelca el esquema real de la D1 local (migraciones aplicadas, tablas y
+ * columnas de P1) a un archivo JSON que consume `tests/d1/api-p1.test.mjs`.
+ * Es la evidencia verificable de la migración 0002 dentro del job `d1-tests`:
+ * el runner de tests habla solo HTTP, así que la estructura se consulta aquí.
+ */
+export async function volcarEsquema(persistDir, archivoSalida) {
+  const consulta = [
+    "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
+    "SELECT name, type, [notnull] FROM pragma_table_info('bfp_corrientes')",
+    "SELECT name, type, [notnull] FROM pragma_table_info('bfp_contadores_codigo')",
+    "SELECT name, type, [notnull] FROM pragma_table_info('bfp_codigos_historicos')",
+    'SELECT name FROM d1_migrations ORDER BY id',
+  ].join('; ');
+
+  const { codigo, stdout, stderr } = await capturarWrangler([
+    'd1',
+    'execute',
+    'bfp-db',
+    '--local',
+    '--persist-to',
+    persistDir,
+    '--json',
+    '--command',
+    consulta,
+  ]);
+  if (codigo !== 0) {
+    throw new Error(`"wrangler d1 execute" falló (código ${codigo}):\n${stderr.slice(-3000)}`);
+  }
+
+  let resultados;
+  try {
+    resultados = JSON.parse(stdout);
+  } catch {
+    throw new Error(`No se pudo parsear el JSON del volcado de esquema D1:\n${stdout.slice(0, 1000)}`);
+  }
+  if (!Array.isArray(resultados) || resultados.length < 5) {
+    throw new Error(
+      `Volcado de esquema D1 incompleto (${Array.isArray(resultados) ? resultados.length : 'no-array'} resultados).`,
+    );
+  }
+
+  const [tablas, columnasCorrientes, columnasContadores, columnasHistoricos, migraciones] =
+    resultados.map((resultado) => resultado?.results ?? []);
+
+  const esquema = {
+    generado_en: new Date().toISOString(),
+    migraciones: (migraciones ?? []).map((fila) => fila.name),
+    tablas: (tablas ?? []).map((fila) => fila.name),
+    columnas_corrientes: columnasCorrientes ?? [],
+    columnas_contadores: columnasContadores ?? [],
+    columnas_historicos: columnasHistoricos ?? [],
+  };
+  writeFileSync(archivoSalida, JSON.stringify(esquema, null, 2));
+  return esquema;
 }
 
 /** Ruta absoluta de una ruta relativa a la raíz del repo. */

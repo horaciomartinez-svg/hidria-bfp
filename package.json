@@ -3,24 +3,26 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "SnapFlowH2O — app del Diagrama de Bloques de Agua (BFD) de la MD-OHI. Fase P0: scaffold React + TypeScript + Vite + Tailwind + PWA.",
+  "description": "SnapFlowH2O — app del Diagrama de Bloques de Agua (BFD) de la MD-OHI. Captura de datos generales, bloques y corrientes con validación del BFD.",
   "engines": {
     "node": ">=20.0.0"
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && vite build",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.functions.json && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test:d1": "node scripts/test-d1.mjs",
     "test:e2e": "playwright test",
+    "test:unit": "vitest run",
     "dev:cf": "npm run build && wrangler pages dev dist",
     "db:migrate:local": "wrangler d1 migrations apply bfp-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply bfp-db --remote"
   },
   "dependencies": {
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20251211.0",
@@ -39,6 +41,7 @@
     "typescript": "~5.7.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^6.4.6",
+    "vitest": "^3.2.7",
     "wrangler": "^4.162.0"
   }
 }

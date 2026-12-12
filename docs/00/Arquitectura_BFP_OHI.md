@@ -383,7 +383,7 @@ Misma disciplina que los proyectos anteriores del equipo: fases cerradas con rep
 
 ```text
 Eres el supervisor del equipo bfp_coding_team. Inicia la FASE P0 del proyecto
-"App BFD MD-OHI" según el documento rector Arquitectura_BFP_OHI.md v2.0 (colócalo
+"App BFD MD-OHI" según el documento rector Arquitectura_BFP_OHI.md v2.1 (colócalo
 en docs/00 del workspace). Alcance de esta fase SOLAMENTE:
 1. Crear el repo público "hidria-bfp" con ruleset proteccion-main (sin force push,
    sin bypass; checks: build, lint, d1-tests, e2e).
@@ -413,7 +413,7 @@ secretos en prompts ni repo, reporte honesto.
 
 ```text
 Equipo bfp_coding_team: autorizada la FASE P{n} del proyecto App BFD MD-OHI según
-Arquitectura_BFP_OHI.md v2.0, sección 10. Lee docs/00 y los reportes anteriores.
+Arquitectura_BFP_OHI.md v2.1, sección 10. Lee docs/00 y los reportes anteriores.
 Alcance EXCLUSIVO de P{n}: {contenido de la fase}. Requisitos: decisiones
 vinculantes en ADR ante ambigüedad (ante discrepancia con el contenido/dibujo,
 manda el Instructivo SRHDS citado en docs/00); tests antes que implementación

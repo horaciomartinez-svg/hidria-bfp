@@ -105,6 +105,8 @@ export interface CorrienteRow {
   readonly caudal_m3d: number;
   readonly es_estimado: number;
   readonly metodo_estimacion: string | null;
+  /** R-5 (P1): fuente del dato medido (medidor, recibo, bitácora). */
+  readonly fuente_dato: string | null;
   readonly estado_fisico: string | null;
 }
 

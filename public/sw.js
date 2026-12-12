@@ -1,16 +1,19 @@
 /*
- * SnapFlowH2O — service worker propio (fase P0, sin librerías).
+ * SnapFlowH2O — service worker propio (sin librerías).
  * Estrategia:
- *  - install: precarga del shell estático (manifest, iconos, logos, index.html).
- *  - navigate: network-first con respaldo al index.html cacheado (offline).
+ *  - install: precarga del shell de la SPA ('/', manifest, iconos y logos).
+ *    H-06: se precachea '/' y NO '/index.html'; el fallback de navegación usa
+ *    la misma entrada ('/'), que es la que sirve Cloudflare Pages para las
+ *    rutas del router (p. ej. /editar/:id/bloques).
+ *  - navigate: network-first con respaldo a la entrada '/' cacheada (offline).
  *  - estáticos: cache-first, actualizando la caché en segundo plano.
  *  - /api/*: nunca se cachea (los datos del BFD deben ser frescos).
  */
-const CACHE_NAME = 'snapflowh2o-p0-v1'
+const CACHE_NAME = 'snapflowh2o-p1-v1'
+const ENTRADA_APP = '/'
 
 const APP_SHELL = [
-  '/',
-  '/index.html',
+  ENTRADA_APP,
   '/manifest.webmanifest',
   '/favicon-64.png',
   '/apple-touch-icon.png',
@@ -55,7 +58,7 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(() =>
-        caches.match('/index.html').then((cached) => cached || Response.error()),
+        caches.match(ENTRADA_APP).then((cached) => cached || Response.error()),
       ),
     )
     return

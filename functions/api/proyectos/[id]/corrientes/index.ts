@@ -1,11 +1,11 @@
 /**
  * GET  /api/proyectos/:id/corrientes → `{ corrientes: Corriente[] }`
- * POST /api/proyectos/:id/corrientes → `CorrienteInput` → `201 { corriente }`
+ * POST /api/proyectos/:id/corrientes → `201 { corriente, advertencias }`
  *
  * `caudal_m3d` se calcula SIEMPRE en el Worker con los factores del contrato
  * (m3/d: 1, l/s: 86.4, m3/h: 24, gpm: 5.45099296896) y se redondea a 6
- * decimales. Las validaciones de coherencia por tipo y la pertenencia de los
- * bloques al proyecto viven en `_lib/validar-corriente.ts`.
+ * decimales. Validaciones P1: caudal > 0, fuente_dato/método de estimación,
+ * coherencia por tipo, rótulos R-7 y reglas EVA/producto (ADR-007 D5).
  */
 
 import { obtenerDb } from "../../../../_lib/db";
@@ -17,10 +17,7 @@ import {
   listarCorrientes,
 } from "../../../../_lib/repositorio";
 import { manejarPorMetodo } from "../../../../_lib/router";
-import {
-  validarCorrienteCreacion,
-  verificarBloquesDelProyecto,
-} from "../../../../_lib/validar-corriente";
+import { validarCorrienteParaProyecto } from "../../../../_lib/validar-corriente";
 
 export const onRequest = manejarPorMetodo({
   GET: async (context) => {
@@ -36,15 +33,12 @@ export const onRequest = manejarPorMetodo({
     await exigirProyecto(db, proyectoId);
 
     const cuerpo = await leerCuerpoJson(context.request);
-    const datos = validarCorrienteCreacion(cuerpo);
-
-    const bloquesReferenciados = [
-      datos.origen_bloque_id,
-      datos.destino_bloque_id,
-    ].filter((id): id is number => id !== null);
-    await verificarBloquesDelProyecto(db, proyectoId, bloquesReferenciados);
-
+    const { datos, advertencias } = await validarCorrienteParaProyecto(
+      db,
+      proyectoId,
+      cuerpo,
+    );
     const corriente = await crearCorriente(db, proyectoId, datos);
-    return json({ corriente }, 201);
+    return json({ corriente, advertencias }, 201);
   },
 });

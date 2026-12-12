@@ -1,4 +1,4 @@
-# CI de SnapFlowH2O (BFD MD-OHI) — fase P0
+# CI de SnapFlowH2O (BFD MD-OHI) — fases P0/P1
 # El ruleset `proteccion-main` exige EXACTAMENTE los check contexts
 # `build`, `lint`, `d1-tests` y `e2e`: los ids y los `name` de los jobs
 # deben permanecer iguales a esos literales.
@@ -64,7 +64,7 @@ jobs:
   d1-tests:
     name: d1-tests
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -84,6 +84,8 @@ jobs:
           npx wrangler --version
       - name: D1 local + smoke test de la API
         run: npm run test:d1
+      - name: Tests unitarios (Vitest)
+        run: npm run test:unit
 
   e2e:
     name: e2e

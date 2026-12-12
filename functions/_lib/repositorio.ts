@@ -1,7 +1,12 @@
 /**
- * Repositorio D1 de la API P0: consultas parametrizadas y mapeo de filas a
- * objetos de respuesta. Todas las columnas son las de §4.2 del documento de
- * arquitectura; el `SELECT` es explícito (sin `*`) para fijar el contrato.
+ * Repositorio D1 de la API (P0 + P1): consultas parametrizadas y mapeo de filas
+ * a objetos de respuesta. El `SELECT` es explícito (sin `*`) para fijar el
+ * contrato; las columnas son las de §4.2 de la arquitectura más los añadidos de
+ * la migración 0002 (`fuente_dato`).
+ *
+ * Contadores e histórico de códigos (R-9/A-14): las reservas se hacen en batch
+ * transaccional de D1; nunca se calcula el consecutivo con `MAX(codigo)` sobre
+ * bloques vivos.
  */
 
 import type {
@@ -9,11 +14,16 @@ import type {
   Corriente,
   CorrienteRow,
   D1Database,
+  D1PreparedStatement,
   ProyectoRow,
 } from "./types";
 import { consultarFila, consultarFilas, ejecutar, idInsertado } from "./db";
 import { HttpError } from "./http";
-import type { BloqueCreacion } from "./validar-bloque";
+import { prefijoDeCategoria, type CatBloque } from "./catalogo";
+import type {
+  BloqueCreacion,
+  CampoBloqueActualizable,
+} from "./validar-bloque";
 import type { CampoActualizable, ProyectoCreacion } from "./validar-proyecto";
 import type { CorrienteCreacion } from "./validar-corriente";
 
@@ -28,7 +38,7 @@ const COLUMNAS_BLOQUE =
 const COLUMNAS_CORRIENTE =
   "id, proyecto_id, tipo, origen_bloque_id, origen_texto, destino_bloque_id, " +
   "destino_texto, caudal, unidad, caudal_m3d, es_estimado, metodo_estimacion, " +
-  "estado_fisico";
+  "fuente_dato, estado_fisico";
 
 // ---------------------------------------------------------------------------
 // Proyectos
@@ -121,8 +131,8 @@ export async function actualizarProyecto(
 }
 
 /**
- * Borrado explícito de hijos y del proyecto en un batch transaccional de D1:
- * corrientes → bloques → proyecto. No se confía solo en el `ON DELETE CASCADE`.
+ * Borrado explícito de hijos, contadores e histórico y del proyecto en un batch
+ * transaccional de D1 (API-P1 §2). No se confía solo en el `ON DELETE CASCADE`.
  */
 export async function eliminarProyectoConHijos(
   db: D1Database,
@@ -131,9 +141,11 @@ export async function eliminarProyectoConHijos(
   const resultados = await db.batch([
     db.prepare("DELETE FROM bfp_corrientes WHERE proyecto_id = ?").bind(id),
     db.prepare("DELETE FROM bfp_bloques WHERE proyecto_id = ?").bind(id),
+    db.prepare("DELETE FROM bfp_contadores_codigo WHERE proyecto_id = ?").bind(id),
+    db.prepare("DELETE FROM bfp_codigos_historicos WHERE proyecto_id = ?").bind(id),
     db.prepare("DELETE FROM bfp_proyectos WHERE id = ?").bind(id),
   ]);
-  const filasBorradas = resultados[2]?.meta?.changes ?? 0;
+  const filasBorradas = resultados[4]?.meta?.changes ?? 0;
   return filasBorradas > 0;
 }
 
@@ -152,18 +164,6 @@ export async function listarBloques(
   );
 }
 
-export async function listarCodigosBloque(
-  db: D1Database,
-  proyectoId: number,
-): Promise<string[]> {
-  const filas = await consultarFilas<{ codigo: string }>(
-    db,
-    "SELECT codigo FROM bfp_bloques WHERE proyecto_id = ? ORDER BY codigo ASC",
-    proyectoId,
-  );
-  return filas.map((fila) => fila.codigo);
-}
-
 export async function buscarBloquePorCodigo(
   db: D1Database,
   proyectoId: number,
@@ -177,42 +177,229 @@ export async function buscarBloquePorCodigo(
   );
 }
 
-export async function obtenerBloque(
+/**
+ * Comprueba que un código explícito puede usarse: no existe como bloque vivo ni
+ * figura en el histórico (los códigos eliminados no se reutilizan, R-9).
+ */
+export async function verificarCodigoDisponible(
   db: D1Database,
-  id: number,
-): Promise<BloqueRow | null> {
-  return consultarFila<BloqueRow>(
+  proyectoId: number,
+  codigo: string,
+): Promise<void> {
+  const existente = await consultarFila<{ id: number }>(
     db,
-    `SELECT ${COLUMNAS_BLOQUE} FROM bfp_bloques WHERE id = ?`,
-    id,
+    "SELECT id FROM bfp_bloques WHERE proyecto_id = ? AND codigo = ?",
+    proyectoId,
+    codigo,
   );
+  if (existente !== null) {
+    throw new HttpError(
+      400,
+      "datos_invalidos",
+      `El código "${codigo}" ya existe en este proyecto.`,
+    );
+  }
+  const historico = await consultarFila<{ codigo: string }>(
+    db,
+    "SELECT codigo FROM bfp_codigos_historicos WHERE proyecto_id = ? AND codigo = ?",
+    proyectoId,
+    codigo,
+  );
+  if (historico !== null) {
+    throw new HttpError(
+      400,
+      "datos_invalidos",
+      `El código "${codigo}" ya se usó en este proyecto y no puede reutilizarse (R-9/A-14).`,
+    );
+  }
 }
 
-export async function crearBloque(
+/** Resultado de reservar un consecutivo autogenerado. */
+export interface CodigoReservado {
+  readonly codigo: string;
+  readonly consecutivo: number;
+}
+
+/**
+ * Reserva atómica del siguiente consecutivo (R-9/A-14) con un batch de D1:
+ * `INSERT OR IGNORE` de la fila del contador + `UPDATE ... + 1` + `SELECT`.
+ * Si el contador ya está en 99 se devuelve 400 (no hay dos dígitos disponibles).
+ */
+export async function reservarCodigoAutogenerado(
+  db: D1Database,
+  proyectoId: number,
+  categoria: CatBloque,
+): Promise<CodigoReservado> {
+  const prefijo = prefijoDeCategoria(categoria);
+  const resultados = await db.batch<{ ultimo_consecutivo: number }>([
+    db
+      .prepare(
+        `INSERT OR IGNORE INTO bfp_contadores_codigo
+           (proyecto_id, prefijo, ultimo_consecutivo)
+         VALUES (?, ?, 0)`,
+      )
+      .bind(proyectoId, prefijo),
+    db
+      .prepare(
+        `UPDATE bfp_contadores_codigo
+            SET ultimo_consecutivo = ultimo_consecutivo + 1
+          WHERE proyecto_id = ? AND prefijo = ? AND ultimo_consecutivo < 99`,
+      )
+      .bind(proyectoId, prefijo),
+    db
+      .prepare(
+        `SELECT ultimo_consecutivo FROM bfp_contadores_codigo
+          WHERE proyecto_id = ? AND prefijo = ?`,
+      )
+      .bind(proyectoId, prefijo),
+  ]);
+
+  const cambios = resultados[1]?.meta?.changes;
+  const consecutivo = resultados[2]?.results?.[0]?.ultimo_consecutivo;
+  if (typeof consecutivo !== "number" || !Number.isInteger(consecutivo)) {
+    throw new HttpError(
+      500,
+      "error_interno",
+      "No se pudo reservar el consecutivo de código del proyecto.",
+    );
+  }
+  // Códigos válidos solo 01–99: el autogenerado nunca reserva 00 (arranca en 01).
+  if (cambios === 0 || consecutivo < 1 || consecutivo > 99) {
+    throw new HttpError(
+      400,
+      "datos_invalidos",
+      `No hay consecutivos disponibles entre 01 y 99 para la categoría ${prefijo} (máximo 99 por proyecto).`,
+    );
+  }
+  return {
+    codigo: `${prefijo}-${String(consecutivo).padStart(2, "0")}`,
+    consecutivo,
+  };
+}
+
+/**
+ * Crea un bloque con un código ya validado de forma transaccional: registra el
+ * código en el histórico y, si procede (código explícito), avanza el contador a
+ * `max(actual, consecutivo)`. Todo en un único batch de D1.
+ */
+export async function crearBloqueConCodigo(
   db: D1Database,
   proyectoId: number,
   codigo: string,
   datos: BloqueCreacion,
+  opciones: { readonly avanzarContadorHasta?: number } = {},
 ): Promise<BloqueRow> {
-  const resultado = await ejecutar(
-    db,
-    `INSERT INTO bfp_bloques
-       (proyecto_id, codigo, cat_bloque, nombre_bloque, descripcion_bloque,
-        estado_fisico)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-    proyectoId,
-    codigo,
-    datos.cat_bloque,
-    datos.nombre_bloque,
-    datos.descripcion_bloque,
-    datos.estado_fisico,
+  const prefijo = codigo.slice(0, 3);
+  const sentencias: D1PreparedStatement[] = [];
+
+  if (opciones.avanzarContadorHasta !== undefined) {
+    sentencias.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO bfp_contadores_codigo
+             (proyecto_id, prefijo, ultimo_consecutivo)
+           VALUES (?, ?, 0)`,
+        )
+        .bind(proyectoId, prefijo),
+    );
+    sentencias.push(
+      db
+        .prepare(
+          `UPDATE bfp_contadores_codigo
+              SET ultimo_consecutivo = MAX(ultimo_consecutivo, ?)
+            WHERE proyecto_id = ? AND prefijo = ?`,
+        )
+        .bind(opciones.avanzarContadorHasta, proyectoId, prefijo),
+    );
+  }
+
+  sentencias.push(
+    db
+      .prepare(
+        "INSERT INTO bfp_codigos_historicos (proyecto_id, codigo) VALUES (?, ?)",
+      )
+      .bind(proyectoId, codigo),
   );
-  const id = idInsertado(resultado);
-  const bloque = await obtenerBloque(db, id);
+  sentencias.push(
+    db
+      .prepare(
+        `INSERT INTO bfp_bloques
+           (proyecto_id, codigo, cat_bloque, nombre_bloque, descripcion_bloque,
+            estado_fisico, justificacion_balance)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        proyectoId,
+        codigo,
+        datos.cat_bloque,
+        datos.nombre_bloque,
+        datos.descripcion_bloque,
+        datos.estado_fisico,
+        datos.justificacion_balance,
+      ),
+  );
+
+  await db.batch(sentencias);
+
+  const bloque = await buscarBloquePorCodigo(db, proyectoId, codigo);
   if (bloque === null) {
     throw new HttpError(500, "error_interno", "No se pudo leer el bloque creado.");
   }
   return bloque;
+}
+
+/** UPDATE parcial de bloque (solo columnas validadas; `codigo` es inmutable). */
+export async function actualizarBloque(
+  db: D1Database,
+  proyectoId: number,
+  codigo: string,
+  campos: readonly CampoBloqueActualizable[],
+): Promise<BloqueRow> {
+  if (campos.length > 0) {
+    const asignaciones = campos.map((campo) => `${campo.columna} = ?`).join(", ");
+    const parametros: unknown[] = campos.map((campo) => campo.valor);
+    await ejecutar(
+      db,
+      `UPDATE bfp_bloques SET ${asignaciones}
+        WHERE proyecto_id = ? AND codigo = ?`,
+      ...parametros,
+      proyectoId,
+      codigo,
+    );
+  }
+  const bloque = await buscarBloquePorCodigo(db, proyectoId, codigo);
+  if (bloque === null) {
+    throw new HttpError(404, "no_encontrado", `El bloque ${codigo} no existe.`);
+  }
+  return bloque;
+}
+
+/**
+ * Borra en un batch transaccional las corrientes que referencian el bloque
+ * (origen o destino) y después el bloque (API-P1 §3.4). El código permanece en
+ * `bfp_codigos_historicos` y no se reutiliza.
+ */
+export async function eliminarBloqueConCorrientes(
+  db: D1Database,
+  proyectoId: number,
+  bloque: BloqueRow,
+): Promise<{ corrientesEliminadas: number; eliminado: boolean }> {
+  const resultados = await db.batch([
+    db
+      .prepare(
+        `DELETE FROM bfp_corrientes
+          WHERE proyecto_id = ?
+            AND (origen_bloque_id = ? OR destino_bloque_id = ?)`,
+      )
+      .bind(proyectoId, bloque.id, bloque.id),
+    db
+      .prepare("DELETE FROM bfp_bloques WHERE proyecto_id = ? AND id = ?")
+      .bind(proyectoId, bloque.id),
+  ]);
+  return {
+    corrientesEliminadas: resultados[0]?.meta?.changes ?? 0,
+    eliminado: (resultados[1]?.meta?.changes ?? 0) > 0,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -236,6 +423,37 @@ export async function listarCorrientes(
   return filas.map(mapearCorriente);
 }
 
+export async function buscarCorriente(
+  db: D1Database,
+  proyectoId: number,
+  id: number,
+): Promise<Corriente | null> {
+  const fila = await consultarFila<CorrienteRow>(
+    db,
+    `SELECT ${COLUMNAS_CORRIENTE} FROM bfp_corrientes WHERE proyecto_id = ? AND id = ?`,
+    proyectoId,
+    id,
+  );
+  return fila === null ? null : mapearCorriente(fila);
+}
+
+/** Devuelve la corriente del proyecto o lanza 404. */
+export async function exigirCorriente(
+  db: D1Database,
+  proyectoId: number,
+  id: number,
+): Promise<Corriente> {
+  const corriente = await buscarCorriente(db, proyectoId, id);
+  if (corriente === null) {
+    throw new HttpError(
+      404,
+      "no_encontrado",
+      `La corriente ${id} no existe en el proyecto ${proyectoId}.`,
+    );
+  }
+  return corriente;
+}
+
 export async function crearCorriente(
   db: D1Database,
   proyectoId: number,
@@ -246,8 +464,8 @@ export async function crearCorriente(
     `INSERT INTO bfp_corrientes
        (proyecto_id, tipo, origen_bloque_id, origen_texto, destino_bloque_id,
         destino_texto, caudal, unidad, caudal_m3d, es_estimado,
-        metodo_estimacion, estado_fisico)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        metodo_estimacion, fuente_dato, estado_fisico)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     proyectoId,
     datos.tipo,
     datos.origen_bloque_id,
@@ -259,16 +477,69 @@ export async function crearCorriente(
     datos.caudal_m3d,
     datos.es_estimado ? 1 : 0,
     datos.metodo_estimacion,
+    datos.fuente_dato,
     datos.estado_fisico,
   );
   const id = idInsertado(resultado);
-  const fila = await consultarFila<CorrienteRow>(
-    db,
-    `SELECT ${COLUMNAS_CORRIENTE} FROM bfp_corrientes WHERE id = ?`,
-    id,
-  );
-  if (fila === null) {
+  const corriente = await buscarCorriente(db, proyectoId, id);
+  if (corriente === null) {
     throw new HttpError(500, "error_interno", "No se pudo leer la corriente creada.");
   }
-  return mapearCorriente(fila);
+  return corriente;
+}
+
+/** PUT de corriente: actualización completa revalidada (API-P1 §4.1). */
+export async function actualizarCorrienteCompleta(
+  db: D1Database,
+  proyectoId: number,
+  id: number,
+  datos: CorrienteCreacion,
+): Promise<Corriente> {
+  await ejecutar(
+    db,
+    `UPDATE bfp_corrientes
+        SET tipo = ?, origen_bloque_id = ?, origen_texto = ?,
+            destino_bloque_id = ?, destino_texto = ?, caudal = ?, unidad = ?,
+            caudal_m3d = ?, es_estimado = ?, metodo_estimacion = ?,
+            fuente_dato = ?, estado_fisico = ?
+      WHERE id = ? AND proyecto_id = ?`,
+    datos.tipo,
+    datos.origen_bloque_id,
+    datos.origen_texto,
+    datos.destino_bloque_id,
+    datos.destino_texto,
+    datos.caudal,
+    datos.unidad,
+    datos.caudal_m3d,
+    datos.es_estimado ? 1 : 0,
+    datos.metodo_estimacion,
+    datos.fuente_dato,
+    datos.estado_fisico,
+    id,
+    proyectoId,
+  );
+  const corriente = await buscarCorriente(db, proyectoId, id);
+  if (corriente === null) {
+    throw new HttpError(
+      404,
+      "no_encontrado",
+      `La corriente ${id} no existe en el proyecto ${proyectoId}.`,
+    );
+  }
+  return corriente;
+}
+
+/** Borra una corriente del proyecto; `true` si existía. */
+export async function eliminarCorriente(
+  db: D1Database,
+  proyectoId: number,
+  id: number,
+): Promise<boolean> {
+  const resultado = await ejecutar(
+    db,
+    "DELETE FROM bfp_corrientes WHERE id = ? AND proyecto_id = ?",
+    id,
+    proyectoId,
+  );
+  return (resultado.meta?.changes ?? 0) > 0;
 }
