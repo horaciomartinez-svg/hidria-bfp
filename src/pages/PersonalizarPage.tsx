@@ -402,8 +402,8 @@ export default function PersonalizarPage() {
             </div>
           ) : null}
           <p className="border-t border-slate-100 p-4 text-xs text-slate-500">
-            La exportación PNG/PDF y la verificación completa son de la fase P3; esta
-            pantalla solo previsualiza el documento.
+            La verificación completa y la exportación PNG/PDF/JSON están disponibles en
+            «Diagrama» (P3); esta pantalla solo previsualiza el documento con el diseño activo.
           </p>
         </section>
       </div>

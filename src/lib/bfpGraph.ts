@@ -280,6 +280,16 @@ export function validarBFD(
     hallazgos.push({ codigo, severidad: "error", mensaje, ...extra });
   };
 
+  // P3 (ADR-010 §C1): un BFD sin datos no es válido; un proyecto vacío produce
+  // falla y nunca un falso verde. `exportable = valido && responsable` (R-4) lo
+  // refleja, y `motivos_no_exportable` lo explica con `sin_datos`.
+  if (bloques.length === 0) {
+    agregarError(
+      "RB-BFP-5",
+      "El BFD no tiene bloques capturados: no hay datos que verificar (RB-BFP-5).",
+    );
+  }
+
   const porId = new Map<number, BloqueBFD>();
   const porCodigo = new Map<string, BloqueBFD>();
   for (const bloque of bloques) {

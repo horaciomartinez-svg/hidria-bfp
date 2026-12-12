@@ -292,5 +292,5 @@ export async function cargarFixtureEnApi(api, fixture) {
     creadas.push(respuesta.json?.corriente);
   }
 
-  return { proyecto, bloques: idsPorCodigo, corrientes: creadas };
+  return { proyecto, proyectoId: proyecto.id, bloques: idsPorCodigo, corrientes: creadas };
 }

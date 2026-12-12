@@ -1,0 +1,757 @@
+{
+  "meta": {
+    "formato": "snapflowh2o-bfd-json",
+    "version_formato": "1.0",
+    "generado_en": "2026-12-12T21:52:29.674Z",
+    "control_documental": {
+      "titulo": "Diagrama de Bloques de Agua — central termoeléctrica",
+      "empresa": "Central Termoeléctrica Ejemplo",
+      "planta": "Central de ciclo combinado 500 MW con torre de enfriamiento, caldera HRSG y planta desmineralizadora",
+      "anio_base": 2026,
+      "periodo": "8,000 horas equivalentes/año (operación en base)",
+      "unidad": "m³/d",
+      "version": 1,
+      "fecha": "12 de diciembre de 2026",
+      "responsable": "Operación y Mantenimiento (ejemplo Instructivo)"
+    }
+  },
+  "proyecto": {
+    "id": 3,
+    "empresa": "Central Termoeléctrica Ejemplo",
+    "planta": "Central de ciclo combinado 500 MW con torre de enfriamiento, caldera HRSG y planta desmineralizadora",
+    "descripcion_proceso": "Diagrama de Bloques de Agua — central termoeléctrica",
+    "anio_base": 2026,
+    "periodo": "8,000 horas equivalentes/año (operación en base)",
+    "unidad": "m3/d",
+    "frontera_sistema": "De la toma de agua del río hasta la descarga al río con permiso",
+    "responsable": "Operación y Mantenimiento (ejemplo Instructivo)",
+    "version": 1,
+    "created_at": "2026-12-12 21:52:28",
+    "updated_at": "2026-12-12 21:52:28"
+  },
+  "diseno": {
+    "color_linea": "#000000",
+    "estilo_cuadro": "recto",
+    "fuente": "Arial",
+    "color_fuente": "#000000",
+    "tamano_texto": "auto"
+  },
+  "bloques": [
+    {
+      "id": 22,
+      "proyecto_id": 3,
+      "codigo": "CAP-01",
+      "cat_bloque": 1,
+      "nombre_bloque": "Toma de agua del río",
+      "descripcion_bloque": null,
+      "estado_fisico": null,
+      "justificacion_balance": null
+    },
+    {
+      "id": 23,
+      "proyecto_id": 3,
+      "codigo": "ALM-01",
+      "cat_bloque": 2,
+      "nombre_bloque": "Presa de agua cruda",
+      "descripcion_bloque": null,
+      "estado_fisico": null,
+      "justificacion_balance": null
+    },
+    {
+      "id": 24,
+      "proyecto_id": 3,
+      "codigo": "PRE-01",
+      "cat_bloque": 3,
+      "nombre_bloque": "Desarenado y filtración",
+      "descripcion_bloque": null,
+      "estado_fisico": null,
+      "justificacion_balance": null
+    },
+    {
+      "id": 25,
+      "proyecto_id": 3,
+      "codigo": "PRE-02",
+      "cat_bloque": 3,
+      "nombre_bloque": "Ósmosis y desmineralización",
+      "descripcion_bloque": null,
+      "estado_fisico": null,
+      "justificacion_balance": null
+    },
+    {
+      "id": 26,
+      "proyecto_id": 3,
+      "codigo": "PRO-01",
+      "cat_bloque": 4,
+      "nombre_bloque": "Torre de enfriamiento",
+      "descripcion_bloque": null,
+      "estado_fisico": null,
+      "justificacion_balance": null
+    },
+    {
+      "id": 27,
+      "proyecto_id": 3,
+      "codigo": "PRO-02",
+      "cat_bloque": 4,
+      "nombre_bloque": "Caldera HRSG",
+      "descripcion_bloque": null,
+      "estado_fisico": null,
+      "justificacion_balance": null
+    },
+    {
+      "id": 28,
+      "proyecto_id": 3,
+      "codigo": "PRO-03",
+      "cat_bloque": 4,
+      "nombre_bloque": "Servicios generales",
+      "descripcion_bloque": null,
+      "estado_fisico": null,
+      "justificacion_balance": null
+    },
+    {
+      "id": 29,
+      "proyecto_id": 3,
+      "codigo": "TRA-01",
+      "cat_bloque": 5,
+      "nombre_bloque": "PTAR de purgas",
+      "descripcion_bloque": null,
+      "estado_fisico": null,
+      "justificacion_balance": null
+    },
+    {
+      "id": 30,
+      "proyecto_id": 3,
+      "codigo": "EVA-01",
+      "cat_bloque": 6,
+      "nombre_bloque": "Descarga al río",
+      "descripcion_bloque": null,
+      "estado_fisico": null,
+      "justificacion_balance": null
+    },
+    {
+      "id": 31,
+      "proyecto_id": 3,
+      "codigo": "EVA-02",
+      "cat_bloque": 6,
+      "nombre_bloque": "Presa de lodos",
+      "descripcion_bloque": null,
+      "estado_fisico": null,
+      "justificacion_balance": null
+    }
+  ],
+  "corrientes": [
+    {
+      "id": 41,
+      "proyecto_id": 3,
+      "tipo": "entrada_externa",
+      "origen_bloque_id": null,
+      "origen_texto": "Agua cruda del río",
+      "destino_bloque_id": 22,
+      "destino_texto": null,
+      "caudal": 9850,
+      "unidad": "m3/d",
+      "caudal_m3d": 9850,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 42,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 22,
+      "origen_texto": null,
+      "destino_bloque_id": 23,
+      "destino_texto": null,
+      "caudal": 9850,
+      "unidad": "m3/d",
+      "caudal_m3d": 9850,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 43,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 23,
+      "origen_texto": null,
+      "destino_bloque_id": 24,
+      "destino_texto": null,
+      "caudal": 9850,
+      "unidad": "m3/d",
+      "caudal_m3d": 9850,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 44,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 24,
+      "origen_texto": null,
+      "destino_bloque_id": 25,
+      "destino_texto": null,
+      "caudal": 320,
+      "unidad": "m3/d",
+      "caudal_m3d": 320,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 45,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 24,
+      "origen_texto": null,
+      "destino_bloque_id": 26,
+      "destino_texto": null,
+      "caudal": 9210,
+      "unidad": "m3/d",
+      "caudal_m3d": 9210,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 46,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 24,
+      "origen_texto": null,
+      "destino_bloque_id": 28,
+      "destino_texto": null,
+      "caudal": 60,
+      "unidad": "m3/d",
+      "caudal_m3d": 60,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 47,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 24,
+      "origen_texto": null,
+      "destino_bloque_id": 31,
+      "destino_texto": null,
+      "caudal": 260,
+      "unidad": "m3/d",
+      "caudal_m3d": 260,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 48,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 25,
+      "origen_texto": null,
+      "destino_bloque_id": 27,
+      "destino_texto": null,
+      "caudal": 224,
+      "unidad": "m3/d",
+      "caudal_m3d": 224,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 49,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 25,
+      "origen_texto": null,
+      "destino_bloque_id": 29,
+      "destino_texto": null,
+      "caudal": 96,
+      "unidad": "m3/d",
+      "caudal_m3d": 96,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 50,
+      "proyecto_id": 3,
+      "tipo": "perdida_evap",
+      "origen_bloque_id": 26,
+      "origen_texto": null,
+      "destino_bloque_id": null,
+      "destino_texto": "Evaporación y arrastre",
+      "caudal": 8610,
+      "unidad": "m3/d",
+      "caudal_m3d": 8610,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 51,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 26,
+      "origen_texto": null,
+      "destino_bloque_id": 29,
+      "destino_texto": null,
+      "caudal": 600,
+      "unidad": "m3/d",
+      "caudal_m3d": 600,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 52,
+      "proyecto_id": 3,
+      "tipo": "perdida_evap",
+      "origen_bloque_id": 27,
+      "origen_texto": null,
+      "destino_bloque_id": null,
+      "destino_texto": "Venteos y vapor",
+      "caudal": 84,
+      "unidad": "m3/d",
+      "caudal_m3d": 84,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 53,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 27,
+      "origen_texto": null,
+      "destino_bloque_id": 29,
+      "destino_texto": null,
+      "caudal": 140,
+      "unidad": "m3/d",
+      "caudal_m3d": 140,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 54,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 28,
+      "origen_texto": null,
+      "destino_bloque_id": 29,
+      "destino_texto": null,
+      "caudal": 60,
+      "unidad": "m3/d",
+      "caudal_m3d": 60,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 55,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 29,
+      "origen_texto": null,
+      "destino_bloque_id": 30,
+      "destino_texto": null,
+      "caudal": 780,
+      "unidad": "m3/d",
+      "caudal_m3d": 780,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 56,
+      "proyecto_id": 3,
+      "tipo": "salida_bloque",
+      "origen_bloque_id": 29,
+      "origen_texto": null,
+      "destino_bloque_id": 31,
+      "destino_texto": null,
+      "caudal": 116,
+      "unidad": "m3/d",
+      "caudal_m3d": 116,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 57,
+      "proyecto_id": 3,
+      "tipo": "salida_sistema",
+      "origen_bloque_id": 30,
+      "origen_texto": null,
+      "destino_bloque_id": null,
+      "destino_texto": "Descarga al río",
+      "caudal": 780,
+      "unidad": "m3/d",
+      "caudal_m3d": 780,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    },
+    {
+      "id": 58,
+      "proyecto_id": 3,
+      "tipo": "retiro_lodos",
+      "origen_bloque_id": 31,
+      "origen_texto": null,
+      "destino_bloque_id": null,
+      "destino_texto": "Retiro de residuos a disposición autorizada",
+      "caudal": 376,
+      "unidad": "m3/d",
+      "caudal_m3d": 376,
+      "es_estimado": false,
+      "metodo_estimacion": null,
+      "fuente_dato": "Ejemplo 3 — Instructivo SRHDS, Tabla 5",
+      "estado_fisico": null
+    }
+  ],
+  "verificacion": {
+    "valido": true,
+    "exportable": true,
+    "grafo": {
+      "columnas": [
+        {
+          "categoria": 1,
+          "nombre": "Captación",
+          "bloques": [
+            "CAP-01"
+          ]
+        },
+        {
+          "categoria": 2,
+          "nombre": "Almacenamiento",
+          "bloques": [
+            "ALM-01"
+          ]
+        },
+        {
+          "categoria": 3,
+          "nombre": "Pretratamiento",
+          "bloques": [
+            "PRE-01",
+            "PRE-02"
+          ]
+        },
+        {
+          "categoria": 4,
+          "nombre": "Proceso",
+          "bloques": [
+            "PRO-01",
+            "PRO-02",
+            "PRO-03"
+          ]
+        },
+        {
+          "categoria": 5,
+          "nombre": "Tratamiento",
+          "bloques": [
+            "TRA-01"
+          ]
+        },
+        {
+          "categoria": 6,
+          "nombre": "Evacuación",
+          "bloques": [
+            "EVA-01",
+            "EVA-02"
+          ]
+        }
+      ],
+      "nodos": [
+        {
+          "codigo": "CAP-01",
+          "cat_bloque": 1,
+          "columna": 1,
+          "orden": 0
+        },
+        {
+          "codigo": "ALM-01",
+          "cat_bloque": 2,
+          "columna": 2,
+          "orden": 0
+        },
+        {
+          "codigo": "PRE-01",
+          "cat_bloque": 3,
+          "columna": 3,
+          "orden": 0
+        },
+        {
+          "codigo": "PRE-02",
+          "cat_bloque": 3,
+          "columna": 3,
+          "orden": 1
+        },
+        {
+          "codigo": "PRO-01",
+          "cat_bloque": 4,
+          "columna": 4,
+          "orden": 0
+        },
+        {
+          "codigo": "PRO-02",
+          "cat_bloque": 4,
+          "columna": 4,
+          "orden": 1
+        },
+        {
+          "codigo": "PRO-03",
+          "cat_bloque": 4,
+          "columna": 4,
+          "orden": 2
+        },
+        {
+          "codigo": "TRA-01",
+          "cat_bloque": 5,
+          "columna": 5,
+          "orden": 0
+        },
+        {
+          "codigo": "EVA-01",
+          "cat_bloque": 6,
+          "columna": 6,
+          "orden": 0
+        },
+        {
+          "codigo": "EVA-02",
+          "cat_bloque": 6,
+          "columna": 6,
+          "orden": 1
+        }
+      ]
+    },
+    "bloques": [
+      {
+        "codigo": "CAP-01",
+        "cat_bloque": 1,
+        "entradas_m3d": 9850,
+        "salidas_m3d": 9850,
+        "delta_m3d": 0,
+        "delta_pct": 0,
+        "estado": "ok",
+        "justificacion_balance": null
+      },
+      {
+        "codigo": "ALM-01",
+        "cat_bloque": 2,
+        "entradas_m3d": 9850,
+        "salidas_m3d": 9850,
+        "delta_m3d": 0,
+        "delta_pct": 0,
+        "estado": "ok",
+        "justificacion_balance": null
+      },
+      {
+        "codigo": "PRE-01",
+        "cat_bloque": 3,
+        "entradas_m3d": 9850,
+        "salidas_m3d": 9850,
+        "delta_m3d": 0,
+        "delta_pct": 0,
+        "estado": "ok",
+        "justificacion_balance": null
+      },
+      {
+        "codigo": "PRE-02",
+        "cat_bloque": 3,
+        "entradas_m3d": 320,
+        "salidas_m3d": 320,
+        "delta_m3d": 0,
+        "delta_pct": 0,
+        "estado": "ok",
+        "justificacion_balance": null
+      },
+      {
+        "codigo": "PRO-01",
+        "cat_bloque": 4,
+        "entradas_m3d": 9210,
+        "salidas_m3d": 9210,
+        "delta_m3d": 0,
+        "delta_pct": 0,
+        "estado": "ok",
+        "justificacion_balance": null
+      },
+      {
+        "codigo": "PRO-02",
+        "cat_bloque": 4,
+        "entradas_m3d": 224,
+        "salidas_m3d": 224,
+        "delta_m3d": 0,
+        "delta_pct": 0,
+        "estado": "ok",
+        "justificacion_balance": null
+      },
+      {
+        "codigo": "PRO-03",
+        "cat_bloque": 4,
+        "entradas_m3d": 60,
+        "salidas_m3d": 60,
+        "delta_m3d": 0,
+        "delta_pct": 0,
+        "estado": "ok",
+        "justificacion_balance": null
+      },
+      {
+        "codigo": "TRA-01",
+        "cat_bloque": 5,
+        "entradas_m3d": 896,
+        "salidas_m3d": 896,
+        "delta_m3d": 0,
+        "delta_pct": 0,
+        "estado": "ok",
+        "justificacion_balance": null
+      },
+      {
+        "codigo": "EVA-01",
+        "cat_bloque": 6,
+        "entradas_m3d": 780,
+        "salidas_m3d": 780,
+        "delta_m3d": 0,
+        "delta_pct": 0,
+        "estado": "ok",
+        "justificacion_balance": null
+      },
+      {
+        "codigo": "EVA-02",
+        "cat_bloque": 6,
+        "entradas_m3d": 376,
+        "salidas_m3d": 376,
+        "delta_m3d": 0,
+        "delta_pct": 0,
+        "estado": "ok",
+        "justificacion_balance": null
+      }
+    ],
+    "balance_global": {
+      "entradas_m3d": 9850,
+      "salidas_m3d": 9850,
+      "delta_m3d": 0,
+      "delta_pct": 0,
+      "cierra": true
+    },
+    "hallazgos": [],
+    "advertencias": [],
+    "checklist": [
+      {
+        "numero": 1,
+        "clave": "frontera",
+        "punto": "Frontera del sistema",
+        "criterio": "Todas las corrientes externas están identificadas y rotuladas, desde la toma hasta la disposición final.",
+        "estado": "pasa",
+        "automatico": true,
+        "detalle": "Frontera declarada; 1 entrada externa registrada y 4 salidas externas registradas están rotuladas (R-7). La exhaustividad de fuentes y destinos es declarativa (R-6)."
+      },
+      {
+        "numero": 2,
+        "clave": "categorias",
+        "punto": "Categorías",
+        "criterio": "Cada bloque tiene una sola de las seis categorías y su número es visible en el cuadro o en el encabezado de la columna.",
+        "estado": "pasa",
+        "automatico": true,
+        "detalle": "10 bloques con exactamente una categoría 1–6 (CAP, ALM, PRE, PRO, TRA, EVA)."
+      },
+      {
+        "numero": 3,
+        "clave": "codigo_nombre",
+        "punto": "Código y nombre",
+        "criterio": "Código único con el prefijo de su categoría y nombre de dos a cinco palabras escrito dentro del cuadro.",
+        "estado": "pasa",
+        "automatico": true,
+        "detalle": "10 códigos únicos con prefijo de categoría y nombre presente."
+      },
+      {
+        "numero": 4,
+        "clave": "entradas_salidas",
+        "punto": "Entradas y salidas",
+        "criterio": "Ningún bloque queda sin flujo de entrada ni sin flujo de salida, y todas las salidas del bloque están dibujadas.",
+        "estado": "pasa",
+        "automatico": true,
+        "detalle": "10 bloques con al menos una entrada y una salida declaradas (RB-BFP-5); se verifica ≥1 entrada y ≥1 salida por bloque. La exhaustividad de las salidas dibujadas es declarativa (R-6)."
+      },
+      {
+        "numero": 5,
+        "clave": "unidad_periodo",
+        "punto": "Unidad y periodo",
+        "criterio": "Una sola unidad en todo el diagrama y el año base declarado en la leyenda.",
+        "estado": "pasa",
+        "automatico": true,
+        "detalle": "Año base 2026 y período \"8,000 horas equivalentes/año (operación en base)\" declarados (unidad de captura: m3/d); el documento se rotula siempre en m³/d (R-1)."
+      },
+      {
+        "numero": 6,
+        "clave": "cierre_por_bloque",
+        "punto": "Cierre por bloque",
+        "criterio": "La entrada iguala a la suma de las salidas; toda diferencia está explicada y no excede el 5 %.",
+        "estado": "pasa",
+        "automatico": true,
+        "detalle": "10 bloques cierran con Δ=0; ningún bloque incumplido (RB-BFP-6)."
+      },
+      {
+        "numero": 7,
+        "clave": "perdidas_consumos",
+        "punto": "Pérdidas y consumos",
+        "criterio": "La evaporación, el arrastre, el agua incorporada al producto y el agua de los lodos están declaradas como salidas.",
+        "estado": "manual",
+        "automatico": false,
+        "detalle": "Declaración manual (R-6): 2 salidas atmosféricas (8694 m³/d de evaporación/arrastre/venteos), 1 retiro de lodos (376 m³/d) y 0 salidas de agua en producto (0 m³/d). Confirma que evaporación/arrastre, agua incorporada al producto y lodos están declaradas como salidas. La declaración del usuario solo habilita la exportación: el punto permanece manual (R-6)."
+      },
+      {
+        "numero": 8,
+        "clave": "trazabilidad_dato",
+        "punto": "Trazabilidad del dato",
+        "criterio": "Cada caudal puede rastrearse a un medidor, un recibo o una estimación con método declarado.",
+        "estado": "pasa",
+        "automatico": true,
+        "detalle": "18 caudales medidos con fuente_dato y 0 caudales estimados con metodo_estimacion declarado (R-5)."
+      },
+      {
+        "numero": 9,
+        "clave": "correspondencia_documental",
+        "punto": "Correspondencia documental",
+        "criterio": "Los códigos y los caudales coinciden con el inventario de infraestructura y con el balance hídrico del mismo año base.",
+        "estado": "manual",
+        "automatico": false,
+        "detalle": "Cotejo manual (R-6): verifica que los códigos y caudales coincidan con el inventario de infraestructura y con el balance hídrico del año base 2026. No hay integración automática con IIH/BHE en v1.0. La declaración del usuario solo habilita la exportación: el punto permanece manual (R-6)."
+      },
+      {
+        "numero": 10,
+        "clave": "control_documental",
+        "punto": "Control documental",
+        "criterio": "Hay versión, fecha y responsable; se entrega en PDF y en formato editable, y se lee al imprimirse en tamaño carta.",
+        "estado": "pasa",
+        "automatico": true,
+        "detalle": "Se comprueban versión v1 y responsable declarado; la fecha de emisión y los formatos PDF/editable se materializan al exportar (no se afirma que ya existan) (A-10 / RB-BFP-13)."
+      }
+    ],
+    "resumen_checklist": {
+      "pasa": 8,
+      "falla": 0,
+      "manual": 2,
+      "no_aplica": 0
+    },
+    "motivos_no_exportable": []
+  }
+}

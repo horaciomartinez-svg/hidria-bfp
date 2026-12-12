@@ -1,0 +1,102 @@
+{
+  "exportaciones": [
+    {
+      "id": "ejemplo1-quimica",
+      "proyecto_id": 1,
+      "bloques": 10,
+      "corrientes": 19,
+      "puntos_checklist": 10,
+      "puntos_manuales": 2,
+      "png": {
+        "archivo": ".tmp\\evidencias-p3\\ejemplo1.png",
+        "nombre": "Industria_Quimica_Ejemplo_BFD_2026_v1.png",
+        "px": "2112×1632"
+      },
+      "pdf": {
+        "archivo": ".tmp\\evidencias-p3\\ejemplo1.pdf",
+        "nombre": "Industria_Quimica_Ejemplo_BFD_2026_v1.pdf",
+        "paginas": 2,
+        "bytes": 194677
+      },
+      "json": {
+        "archivo": ".tmp\\evidencias-p3\\ejemplo1.json",
+        "nombre": "Industria_Quimica_Ejemplo_BFD_2026_v1.json",
+        "formato": "snapflowh2o-bfd-json",
+        "checklist": 10
+      },
+      "paneles": ".tmp\\evidencias-p3\\paneles-ejemplo1.png"
+    },
+    {
+      "id": "ejemplo2-maquiladora",
+      "proyecto_id": 2,
+      "bloques": 11,
+      "corrientes": 21,
+      "puntos_checklist": 10,
+      "puntos_manuales": 2,
+      "png": {
+        "archivo": ".tmp\\evidencias-p3\\ejemplo2.png",
+        "nombre": "Maquiladora_de_Autopartes_Ejemplo_BFD_2026_v1.png",
+        "px": "2112×1632"
+      },
+      "pdf": {
+        "archivo": ".tmp\\evidencias-p3\\ejemplo2.pdf",
+        "nombre": "Maquiladora_de_Autopartes_Ejemplo_BFD_2026_v1.pdf",
+        "paginas": 2,
+        "bytes": 204094
+      },
+      "json": {
+        "archivo": ".tmp\\evidencias-p3\\ejemplo2.json",
+        "nombre": "Maquiladora_de_Autopartes_Ejemplo_BFD_2026_v1.json",
+        "formato": "snapflowh2o-bfd-json",
+        "checklist": 10
+      },
+      "paneles": ".tmp\\evidencias-p3\\paneles-ejemplo2.png"
+    },
+    {
+      "id": "ejemplo3-central",
+      "proyecto_id": 3,
+      "bloques": 10,
+      "corrientes": 18,
+      "puntos_checklist": 10,
+      "puntos_manuales": 2,
+      "png": {
+        "archivo": ".tmp\\evidencias-p3\\ejemplo3.png",
+        "nombre": "Central_Termoelectrica_Ejemplo_BFD_2026_v1.png",
+        "px": "2112×1632"
+      },
+      "pdf": {
+        "archivo": ".tmp\\evidencias-p3\\ejemplo3.pdf",
+        "nombre": "Central_Termoelectrica_Ejemplo_BFD_2026_v1.pdf",
+        "paginas": 2,
+        "bytes": 216352
+      },
+      "json": {
+        "archivo": ".tmp\\evidencias-p3\\ejemplo3.json",
+        "nombre": "Central_Termoelectrica_Ejemplo_BFD_2026_v1.json",
+        "formato": "snapflowh2o-bfd-json",
+        "checklist": 10
+      },
+      "paneles": ".tmp\\evidencias-p3\\paneles-ejemplo3.png"
+    }
+  ],
+  "candado": [
+    {
+      "caso": "sin_responsable",
+      "archivo": ".tmp\\evidencias-p3\\candado-sin-responsable.png",
+      "botones_deshabilitados": true,
+      "motivo_visible": "responsable"
+    },
+    {
+      "caso": "manuales_sin_declarar",
+      "archivo": ".tmp\\evidencias-p3\\candado-manuales-sin-declarar.png",
+      "botones_deshabilitados": true,
+      "motivo_visible": "Declara los puntos manuales"
+    },
+    {
+      "caso": "balance_roto",
+      "archivo": ".tmp\\evidencias-p3\\candado-balance-roto.png",
+      "botones_deshabilitados": true,
+      "motivo_visible": "balance/válido"
+    }
+  ]
+}

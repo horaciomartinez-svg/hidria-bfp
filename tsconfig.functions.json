@@ -15,5 +15,6 @@
     "skipLibCheck": true,
     "types": ["@cloudflare/workers-types"]
   },
-  "include": ["functions/**/*.ts", "src/lib/**/*.ts"]
+  "include": ["functions/**/*.ts", "src/lib/**/*.ts"],
+  "exclude": ["src/lib/exportarBfd.ts"]
 }

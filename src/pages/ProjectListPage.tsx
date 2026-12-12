@@ -141,9 +141,10 @@ export default function ProjectListPage() {
       </div>
 
       <div className="mt-5">
-        <Aviso tono="info" titulo="Alcance de la fase P2">
-          Captura y validación (P1), más el diagrama BFD en SVG y la personalización del
-          diseño (P2). La exportación PNG/PDF/JSON y el checklist completo llegan en P3.
+        <Aviso tono="info" titulo="Alcance de la fase P3">
+          Captura y validación (P1), diagrama BFD en SVG y personalización del diseño (P2),
+          y verificación de 10 puntos con exportación PNG/PDF/JSON y candado RB-BFP-15 (P3).
+          Abre «Diagrama» para verificar, declarar los puntos manuales y exportar.
         </Aviso>
       </div>
 
@@ -211,8 +212,8 @@ export default function ProjectListPage() {
           </h2>
           <p className="mt-2 text-sm text-slate-600">
             Un BFD sin responsable puede guardarse como borrador, pero no será exportable.
-            La validación del BFD lo reporta como advertencia y desactiva la exportación
-            (el candado definitivo llega en P3).
+            La verificación lo reporta en `motivos_no_exportable` y el candado RB-BFP-15 de la
+            pantalla «Diagrama» desactiva la exportación.
           </p>
           <p className="mt-2 text-xs text-slate-400">
             Referencia de ejemplo: {formatearM3d(864)} equivale a 10 L/s.

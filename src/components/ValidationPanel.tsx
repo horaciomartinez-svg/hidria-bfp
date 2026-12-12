@@ -293,8 +293,9 @@ export function ValidationPanel({ proyectoId, claveDatos, hayDatos }: Props) {
             </div>
 
             <p className="text-xs text-slate-500">
-              Subconjunto P1 de la verificación: el checklist completo de 10 puntos y el
-              candado definitivo de exportación se implementan en P3 (ADR-008 G2).
+              Subconjunto P1 de la verificación del grafo. El checklist completo de 10 puntos,
+              el balance por bloque y el candado de exportación están en la pantalla «Diagrama»
+              (P3, ADR-010).
             </p>
           </>
         ) : null}

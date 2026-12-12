@@ -456,3 +456,161 @@ npm run test:e2e       # requiere `npx playwright install chromium` la 1.ª vez
   esquema y en `/diseno`; no hay omisión silenciosa.
 - **Desviación borde derecho:** documentada en §13; si el responsable exige el
   borde exacto, se ajusta `X_SALIDA_DERECHA` y el test.
+
+---
+
+# Actualización P3 — checklist §8.1, candado y exportación
+
+- **Fecha:** 2026-12-12 · **Estado:** aceptado · **Ámbito:** fase P3
+- **Contratos:** [`docs/00/API-P3.md`](../API-P3.md) y
+  [`ADR-010`](ADR-010-verificacion-exportacion-p3.md) §C1–C5
+- Norma: Instructivo SRHDS §3.7 (entrega PDF + editable + tabla) y §8.1
+  (Tabla 6, 10 puntos). P3 no añade migraciones ni toca el CRUD validado.
+
+## 19. Checklist de 10 puntos (Vitest, módulo puro)
+
+- `tests/unit/bfpChecklist.test.ts` prueba `evaluarChecklist(proyecto, bloques,
+  corrientes, verificacion)` y `motivosNoExportable(...)` de
+  `src/lib/bfpChecklist.ts` (módulo puro compartido con la API), sin DOM.
+- Orden y textos oficiales de la Tabla 6; `estado ∈ pasa|falla|manual|no_aplica`;
+  `automatico` verdadero salvo 7 y 9; `detalle` verificable no vacío.
+- Los 3 fixtures devuelven `[pasa,pasa,pasa,pasa,pasa,pasa,manual,pasa,manual,pasa]`
+  (8 pasa / 0 falla / 2 manual / 0 no_aplica). El punto 3 es `pasa` con aviso
+  I-01 (nombres de 1 palabra o >5, R-8), nunca `falla`.
+- **Honestidad de alcance (ratificada):** los detalles de los puntos 1 y 4
+  declaran que la exhaustividad es sobre lo capturado/declarado (el modelo no
+  puede afirmar «todas las corrientes/salidas»), y el punto 10 indica que el
+  PDF/formato editable se materializan **al exportar**. Se prueba con regex y
+  con aserciones negativas sobre «todas las…».
+- Casos de fallo: sin `frontera_sistema` (punto 1), sin entrada/salida externa
+  (punto 1), bloque sin entrada/salida (punto 4), balance incumplido (punto 6),
+  medido sin `fuente_dato` y estimado sin `metodo_estimacion` (punto 8),
+  categoría fuera de 1–6 (punto 2), código duplicado (punto 3) y sin
+  responsable (punto 10). `valido` del grafo se conserva aunque falle el
+  checklist; los puntos 7 y 9 permanecen `manual` siempre (la declaración en la
+  UI solo habilita exportar, R-6).
+- `motivosNoExportable`: códigos del contrato (`sin_responsable`,
+  `balance_incumplido`, `hallazgos_error`, `sin_datos`, `checklist_falla`);
+  los 3 fixtures con responsable no tienen motivos; sin responsable aparece
+  `sin_responsable`; balance roto aparece `balance_incumplido`; fallo de
+  checklist aparece `checklist_falla`.
+
+## 20. `/verificar` extendido y candado (node:test)
+
+- `tests/d1/api-p3.test.mjs`: los 3 fixtures por API verifican que la respuesta
+  P1/P2 se conserva (`valido`, `exportable`, `grafo`, `bloques`,
+  `balance_global`, `hallazgos`, `advertencias`) y se añaden `checklist`,
+  `resumen_checklist` (8/0/2/0) y `motivos_no_exportable` (vacío en fixtures).
+- Casos de candado por API: sin responsable → `valido=true`,
+  `exportable=false`, punto 10 falla y motivo `sin_responsable`; balance roto →
+  `valido=false`, `exportable=false`, punto 6 falla y motivo
+  `balance_incumplido`; sin frontera → punto 1 falla y motivo
+  `checklist_falla`; proyecto vacío → checklist completo y no exportable.
+- No hay migración nueva: `api-p3` reutiliza el volcado de esquema existente
+  (0001–0003) sin cambios.
+
+## 21. E2E de exportación y candado (Playwright)
+
+- `tests/e2e/p3-exportar.spec.ts`: con el fixture de química (800 m³/d, 10
+  bloques) abre `/diagrama/:id`, comprueba `BalancePanel` y `ChecklistPanel`
+  (10 puntos, 2 manuales con casilla de declaración), marca las declaraciones y
+  descarga PNG/PDF/JSON interceptando el evento `download`:
+  - PNG: nombre `{slug}_BFD_2026_v1.png` y dimensiones **2112×1632** (cabecera
+    IHDR del buffer).
+  - PDF: cabecera `%PDF`, y control documental verificable en el texto/estructura
+    generada por jsPDF (si el stream va comprimido, se valida cabecera/tamaño y
+    el contenido se coteja en la evidencia).
+  - JSON: parseable con `meta.formato='snapflowh2o-bfd-json'`,
+    `meta.version_formato`, `meta.control_documental`, `proyecto`, `diseno`,
+    `bloques`, `corrientes` y `verificacion` completa (incl. checklist).
+- Candado en UI: proyecto sin responsable, balance roto y manuales sin declarar
+  → botones de exportación deshabilitados y motivo visible; marcar las
+  declaraciones no cambia los estados `manual` del checklist, solo habilita la
+  exportación.
+- Los selectores P1/P2 se actualizan en el mismo PR si la UI P3 los rompe
+  (`data-*` estables).
+
+## 22. Evidencia de muestra P3 (`scripts/evidencias-p3.mjs`)
+
+- Script local (no CI, no commitea): levanta `wrangler pages dev` con D1 local,
+  carga los 3 fixtures por API, abre `/diagrama/:id`, marca manuales y descarga
+  en `.tmp/evidencias-p3/`: `ejemploN.png`, `ejemploN.pdf`, `ejemploN.json` con
+  el diseño por defecto (PNG 2112×1632 verificado por IHDR).
+- **Evidencia de candado:** además genera capturas de los estados bloqueados
+  `candado-sin-responsable.png`, `candado-balance-roto.png` y
+  `candado-manuales-sin-declarar.png`, mostrando botones deshabilitados y el
+  motivo exacto. El supervisor las copia a `reports/evidencias/P3-*`; el
+  revisor las coteja con §3.7/§8.1/ADR-010.
+- Validaciones del script: JSON parseable con `meta.formato`,
+  `control_documental` y `checklist`; PDF empieza por `%PDF` (y contiene la
+  cadena de control si jsPDF no comprime el stream); PNG con dimensiones
+  exactas. El script devuelve exit code ≠0 si alguna validación falla.
+
+## 23. Criterios de aceptación P3
+
+1. `npm run test:unit` en verde incluyendo `bfpChecklist` (10 puntos, 3
+   fixtures, fallos y motivos).
+2. `npm run test:d1` en verde incluyendo `api-p3` (`/verificar` extendido y
+   candado) sin regresiones P0–P2.
+3. `npm run test:e2e` en verde incluyendo exportación PNG/PDF/JSON y candado.
+4. `node scripts/evidencias-p3.mjs` genera 3 PNG/PDF/JSON + 3 capturas de
+   candado en `.tmp/evidencias-p3/` y termina con exit 0.
+5. Sin P4/R2 adelantados; sin migraciones nuevas; sin secretos; CI 4/4.
+
+## 24. Riesgos P3 añadidos
+
+- **PDF en Playwright:** jsPDF genera el PDF en el navegador; la descarga se
+  captura con el evento `download` y se valida cabecera/tamaño. La extracción
+  de texto del PDF comprimido no es fiable sin dependencias extra, por lo que
+  el contenido documental se valida en el JSON y en la evidencia que revisa el
+  revisor.
+- **Candado y declaraciones:** la declaración de los puntos 7 y 9 es estado de
+  UI; no altera el API ni convierte `manual` en `pasa`. Los E2E prueban ambos
+  lados (bloqueado sin declarar, habilitado al declarar).
+- **Evidencia de candado:** depende de los textos/data-* de la barra de
+  exportación; si la UI cambia, el script falla con mensaje claro.
+- **Descargas en CI:** los E2E usan `page.waitForEvent('download')` y leen el
+  buffer; no se persisten archivos en el repo.
+- **Sin migración:** si apareciera una migración nueva en P3, `api-p3`/ADR-010
+  lo considerarían una desviación (P3 solo añade checklist y exportación).
+
+## 25. Resultados de la corrida P3
+
+- `npm run test:unit` → **89/89** (bfpUnits 16 · bfpGraph 23 · bfpChecklist 19 ·
+  bfpLayout 31).
+- `npm run test:d1` → **99/99** (P0–P2 + `api-p3`: 3 fixtures con checklist
+  8/0/2/0, honestidad de detalles 1/4/10, punto 3 con I-01, casos sin
+  responsable / balance roto / sin frontera / proyecto vacío y regresión
+  P1/P2).
+- `npm run test:e2e` → **13/13** (P0–P2 + `p3-exportar`: exportación PNG
+  `Industria_Quimica_Ejemplo_BFD_2026_v1.png` 2112×1632 por IHDR, PDF `%PDF`
+  con ≥2 páginas y textos de control/tabla R-3, JSON `snapflowh2o-bfd-json`
+  1.0 con control documental y checklist; candado sin responsable y balance
+  roto; declaraciones manuales 7/9 sin cambiar el estado `manual`).
+- `node scripts/evidencias-p3.mjs` → **exit 0** con
+  `.tmp/evidencias-p3/ejemplo{1,2,3}.{png,pdf,json}` (PNG 2112×1632, PDF 2
+  páginas cada uno, JSON con checklist/resumen) y las capturas
+  `candado-sin-responsable.png`, `candado-balance-roto.png`,
+  `candado-manuales-sin-declarar.png` + `paneles-ejemploN.png` y
+  `resumen.json`. El supervisor las copia a `reports/evidencias/P3-*`.
+- `npm run lint` → exit 0. Sin workerd, puertos ni locks al terminar.
+
+## 26. Riesgos reales observados en la corrida P3
+
+- **Arranque de wrangler en Windows:** en una corrida concurrente con otro
+  agente, `pages dev` devolvió 404 transitorio a una ruta SPA
+  (`/diagrama/3`); reintentar tras el arranque la dejó en verde. Los E2E
+  usan `reuseExistingServer` solo en local y el runner de d1 tiene cerradura;
+  en CI los runners están aislados. Si aparece, es entorno, no producto.
+- **Descargas Playwright:** `download.path()` es asíncrono en Playwright
+  1.66; el spec espera la promesa y lee el buffer (PNG por IHDR, PDF por
+  texto latino, JSON parseado).
+- **PDF comprimido:** jsPDF sin compresión deja los textos de control
+  localizables; si se activara compresión, el test seguiría validando
+  cabecera/páginas y el control documental se coteja en el JSON/evidencia
+  visual.
+- **Evidencia de candado:** depende de los `data-testid` y textos de la barra
+  de exportación; el script falla con mensaje claro si cambian.
+- **Selección de dependencia:** jsPDF ^4.2.1 la instala dev-frontend (único
+  `npm install`); CI usa `npm ci` (warning ERESOLVE wrangler↔vitest existente,
+  no bloqueante).

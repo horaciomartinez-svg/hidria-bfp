@@ -135,6 +135,31 @@ export interface ColumnaGrafo {
   bloques: string[]
 }
 
+export type EstadoChecklist = 'pasa' | 'falla' | 'manual' | 'no_aplica'
+
+/** Punto del checklist §8.1 del Instructivo (API-P3 §1). */
+export interface PuntoChecklist {
+  numero: number
+  clave: string
+  punto: string
+  criterio: string
+  estado: EstadoChecklist
+  automatico: boolean
+  detalle: string
+}
+
+export interface ResumenChecklist {
+  pasa: number
+  falla: number
+  manual: number
+  no_aplica: number
+}
+
+export interface MotivoNoExportable {
+  codigo: string
+  mensaje: string
+}
+
 export interface Verificacion {
   valido: boolean
   exportable: boolean
@@ -146,6 +171,10 @@ export interface Verificacion {
   balance_global: BalanceGlobal
   hallazgos: Hallazgo[]
   advertencias: Advertencia[]
+  /** P3 (API-P3 §1): presente cuando la API extendida está desplegada. */
+  checklist?: PuntoChecklist[]
+  resumen_checklist?: ResumenChecklist
+  motivos_no_exportable?: MotivoNoExportable[]
 }
 
 /** Resultado de escritura con advertencias no bloqueantes. */
