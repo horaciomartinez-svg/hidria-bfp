@@ -22,4 +22,5 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "bfp-db"
+database_id = "5134eac5-fb01-44b6-a123-42f4546e9761"
 migrations_dir = "migrations"
