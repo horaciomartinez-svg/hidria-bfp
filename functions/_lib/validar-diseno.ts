@@ -160,3 +160,56 @@ export function disenoPersistido(texto: string): ParametrosDiseno {
     );
   }
 }
+
+// ---------------------------------------------------------------------------
+// Presets de diseño (P4 · API-P4 §2)
+// ---------------------------------------------------------------------------
+
+/** Longitud máxima del nombre de un preset. */
+export const MAX_NOMBRE_PRESET = 80;
+
+/** Cuerpo validado de `POST /api/disenos`. */
+export interface PresetCreacion {
+  readonly nombre: string;
+  readonly parametros: ParametrosDiseno;
+}
+
+function leerNombrePreset(valor: unknown): string {
+  if (typeof valor !== "string") {
+    throw errorDiseno('El campo "nombre" es obligatorio y debe ser texto.');
+  }
+  const nombre = valor.trim();
+  if (nombre.length < 1 || nombre.length > MAX_NOMBRE_PRESET) {
+    throw errorDiseno(
+      `El campo "nombre" debe tener entre 1 y ${MAX_NOMBRE_PRESET} caracteres (recibidos ${nombre.length}).`,
+    );
+  }
+  return nombre;
+}
+
+function leerParametrosPreset(valor: unknown): ParametrosDiseno {
+  if (typeof valor !== "object" || valor === null || Array.isArray(valor)) {
+    throw errorDiseno(
+      'El campo "parametros" es obligatorio y debe ser un objeto ParametrosDiseno.',
+    );
+  }
+  return validarDiseno(valor as Record<string, unknown>);
+}
+
+/**
+ * Valida el cuerpo de alta de preset: `{nombre, parametros}` (sin campos extra).
+ */
+export function validarPreset(cuerpo: Record<string, unknown>): PresetCreacion {
+  const extras = Object.keys(cuerpo).filter(
+    (clave) => clave !== "nombre" && clave !== "parametros",
+  );
+  if (extras.length > 0) {
+    throw errorDiseno(
+      `El preset no admite campos extra: ${extras.join(", ")}. Se esperan solo nombre y parametros.`,
+    );
+  }
+  return {
+    nombre: leerNombrePreset(cuerpo.nombre),
+    parametros: leerParametrosPreset(cuerpo.parametros),
+  };
+}

@@ -1,0 +1,155 @@
+{
+  "exportaciones": [
+    {
+      "id": "ejemplo1-quimica",
+      "proyecto_id": 1,
+      "bloques": 10,
+      "corrientes": 19,
+      "png": {
+        "archivo": ".tmp\\evidencias-p4\\ejemplo1.png",
+        "nombre": "Industria_Quimica_Ejemplo_BFD_2026_v1.png",
+        "px": "2112×1632"
+      },
+      "pdf": {
+        "archivo": ".tmp\\evidencias-p4\\ejemplo1.pdf",
+        "nombre": "Industria_Quimica_Ejemplo_BFD_2026_v1.pdf",
+        "paginas": 2,
+        "bytes": 445467,
+        "fuente_dejavu": true
+      },
+      "json": {
+        "archivo": ".tmp\\evidencias-p4\\ejemplo1.json",
+        "nombre": "Industria_Quimica_Ejemplo_BFD_2026_v1.json",
+        "formato": "snapflowh2o-bfd-json",
+        "version_formato": "1.1",
+        "contadores": 6,
+        "historicos": 10,
+        "checklist": 10
+      }
+    },
+    {
+      "id": "ejemplo2-maquiladora",
+      "proyecto_id": 2,
+      "bloques": 11,
+      "corrientes": 21,
+      "png": {
+        "archivo": ".tmp\\evidencias-p4\\ejemplo2.png",
+        "nombre": "Maquiladora_de_Autopartes_Ejemplo_BFD_2026_v1.png",
+        "px": "2112×1632"
+      },
+      "pdf": {
+        "archivo": ".tmp\\evidencias-p4\\ejemplo2.pdf",
+        "nombre": "Maquiladora_de_Autopartes_Ejemplo_BFD_2026_v1.pdf",
+        "paginas": 2,
+        "bytes": 454645,
+        "fuente_dejavu": true
+      },
+      "json": {
+        "archivo": ".tmp\\evidencias-p4\\ejemplo2.json",
+        "nombre": "Maquiladora_de_Autopartes_Ejemplo_BFD_2026_v1.json",
+        "formato": "snapflowh2o-bfd-json",
+        "version_formato": "1.1",
+        "contadores": 6,
+        "historicos": 11,
+        "checklist": 10
+      }
+    },
+    {
+      "id": "ejemplo3-central",
+      "proyecto_id": 3,
+      "bloques": 10,
+      "corrientes": 18,
+      "png": {
+        "archivo": ".tmp\\evidencias-p4\\ejemplo3.png",
+        "nombre": "Central_Termoelectrica_Ejemplo_BFD_2026_v1.png",
+        "px": "2112×1632"
+      },
+      "pdf": {
+        "archivo": ".tmp\\evidencias-p4\\ejemplo3.pdf",
+        "nombre": "Central_Termoelectrica_Ejemplo_BFD_2026_v1.pdf",
+        "paginas": 2,
+        "bytes": 456060,
+        "fuente_dejavu": true
+      },
+      "json": {
+        "archivo": ".tmp\\evidencias-p4\\ejemplo3.json",
+        "nombre": "Central_Termoelectrica_Ejemplo_BFD_2026_v1.json",
+        "formato": "snapflowh2o-bfd-json",
+        "version_formato": "1.1",
+        "contadores": 6,
+        "historicos": 10,
+        "checklist": 10
+      }
+    }
+  ],
+  "paneles": [
+    {
+      "id": "ejemplo1-quimica",
+      "balance": ".tmp\\evidencias-p4\\balance-ejemplo1.png",
+      "checklist": ".tmp\\evidencias-p4\\checklist-ejemplo1.png",
+      "puntos": 10,
+      "manuales": 2
+    },
+    {
+      "id": "ejemplo2-maquiladora",
+      "balance": ".tmp\\evidencias-p4\\balance-ejemplo2.png",
+      "checklist": ".tmp\\evidencias-p4\\checklist-ejemplo2.png",
+      "puntos": 10,
+      "manuales": 2
+    },
+    {
+      "id": "ejemplo3-central",
+      "balance": ".tmp\\evidencias-p4\\balance-ejemplo3.png",
+      "checklist": ".tmp\\evidencias-p4\\checklist-ejemplo3.png",
+      "puntos": 10,
+      "manuales": 2
+    }
+  ],
+  "pwa": {
+    "manifest": {
+      "name": "SnapFlowH2O — Diagrama de Bloques de Agua",
+      "short_name": "SnapFlowH2O",
+      "display": "standalone",
+      "theme_color": "#611232",
+      "icons": [
+        "192x192:any",
+        "192x192:maskable",
+        "512x512:any",
+        "512x512:maskable"
+      ]
+    },
+    "service_worker": {
+      "scope": "http://127.0.0.1:8794/",
+      "controlada": true,
+      "caches": [
+        "snapflowh2o-v3"
+      ]
+    },
+    "offline_real": true,
+    "captura_online": ".tmp\\evidencias-p4\\pwa-app.png",
+    "captura_offline": ".tmp\\evidencias-p4\\pwa-offline.png"
+  },
+  "presets": {
+    "preset_id": 1,
+    "captura": ".tmp\\evidencias-p4\\presets-empresa.png",
+    "aplicado_y_guardado": true
+  },
+  "importacion": {
+    "proyecto_origen": 5,
+    "proyecto_importado": 6,
+    "version_formato": "1.1",
+    "captura": ".tmp\\evidencias-p4\\importacion-json.png"
+  },
+  "candado": [
+    {
+      "caso": "checklist_only",
+      "archivo": ".tmp\\evidencias-p4\\candado-checklist-only.png",
+      "botones_deshabilitados": true
+    }
+  ],
+  "pypdf": {
+    "disponible": true,
+    "codigo": 0,
+    "salida": "OK    ejemplo1.pdf: 2 páginas · DejaVu incrustada · Δ/acentos reales · una sola cabecera/pie en pág. 1\r\nOK    ejemplo2.pdf: 2 páginas · DejaVu incrustada · Δ/acentos reales · una sola cabecera/pie en pág. 1\r\nOK    ejemplo3.pdf: 2 páginas · DejaVu incrustada · Δ/acentos reales · una sola cabecera/pie en pág. 1\r\nRESULTADO: 3 PDF válidos (pypdf, H-08)"
+  }
+}

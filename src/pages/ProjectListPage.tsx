@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { listarProyectos, mensajeDeError, type Proyecto } from '../lib/api'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  importarProyecto,
+  listarProyectos,
+  mensajeDeError,
+  type Proyecto,
+} from '../lib/api'
 import { etiquetaUnidad } from '../lib/catalogos'
 import { formatearFecha, formatearM3d } from '../lib/formato'
 import { Aviso, Badge, Cargando, EstadoError } from '../components/ui'
@@ -98,10 +103,45 @@ function TarjetaProyecto({ proyecto }: { proyecto: Proyecto }) {
 export default function ProjectListPage() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' })
   const [intento, setIntento] = useState(0)
+  const [importando, setImportando] = useState(false)
+  const [avisoImportacion, setAvisoImportacion] = useState<
+    { tono: 'error' | 'exito'; texto: string } | null
+  >(null)
+  const navigate = useNavigate()
 
   const recargar = useCallback(() => {
     setIntento((anterior) => anterior + 1)
   }, [])
+
+  const importarArchivo = async (archivo: File): Promise<void> => {
+    setImportando(true)
+    setAvisoImportacion(null)
+    try {
+      const contenido = await archivo.text()
+      let documento: unknown
+      try {
+        documento = JSON.parse(contenido)
+      } catch {
+        throw new Error('El archivo no es un JSON válido. Usa un JSON exportado por SnapFlowH2O.')
+      }
+      const meta = (documento as { meta?: { formato?: unknown } } | null)?.meta
+      if (!meta || meta.formato !== 'snapflowh2o-bfd-json') {
+        throw new Error(
+          'El JSON no es un BFD de SnapFlowH2O: falta meta.formato "snapflowh2o-bfd-json".',
+        )
+      }
+      const resultado = await importarProyecto(documento)
+      setAvisoImportacion({
+        tono: 'exito',
+        texto: `Proyecto importado como #${resultado.proyecto.id}. Abriendo su diagrama…`,
+      })
+      navigate(`/diagrama/${resultado.proyecto.id}`)
+    } catch (error) {
+      setAvisoImportacion({ tono: 'error', texto: mensajeDeError(error) })
+    } finally {
+      setImportando(false)
+    }
+  }
 
   useEffect(() => {
     let activo = true
@@ -135,15 +175,46 @@ export default function ProjectListPage() {
             corrientes. Los caudales se rotulan siempre en m³/d.
           </p>
         </div>
-        <Link to="/nuevo" className="boton-primario self-start sm:self-auto">
-          + Nuevo BFD
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <label
+            data-testid="importar-json"
+            className={`boton-secundario cursor-pointer ${importando ? 'pointer-events-none opacity-60' : ''}`}
+          >
+            {importando ? 'Importando…' : 'Importar JSON'}
+            <input
+              data-testid="importar-json-input"
+              type="file"
+              accept="application/json,.json"
+              className="sr-only"
+              disabled={importando}
+              onChange={(evento) => {
+                const archivo = evento.target.files?.[0]
+                evento.target.value = ''
+                if (archivo) void importarArchivo(archivo)
+              }}
+            />
+          </label>
+          <Link to="/nuevo" className="boton-primario">
+            + Nuevo BFD
+          </Link>
+        </div>
       </div>
 
+      {avisoImportacion ? (
+        <div className="mt-4" data-testid="importar-json-aviso">
+          <Aviso
+            tono={avisoImportacion.tono === 'exito' ? 'exito' : 'error'}
+            titulo={avisoImportacion.tono === 'exito' ? 'Importación completada' : 'No se pudo importar'}
+          >
+            {avisoImportacion.texto}
+          </Aviso>
+        </div>
+      ) : null}
+
       <div className="mt-5">
-        <Aviso tono="info" titulo="Alcance de la fase P3">
-          Captura y validación (P1), diagrama BFD en SVG y personalización del diseño (P2),
-          y verificación de 10 puntos con exportación PNG/PDF/JSON y candado RB-BFP-15 (P3).
+        <Aviso tono="info" titulo="Alcance de la fase P4">
+          Captura y validación, diagrama BFD, personalización con presets, verificación de 10
+          puntos, exportación PNG/PDF/JSON, importación del JSON editable y PWA instalable/offline.
           Abre «Diagrama» para verificar, declarar los puntos manuales y exportar.
         </Aviso>
       </div>

@@ -82,7 +82,7 @@ test.describe('P2 · captura → personalizar → dibujo', () => {
         .toContain('Georgia');
 
       // Guardar el diseño (PUT /diseno).
-      await page.getByRole('button', { name: 'Guardar diseño' }).click();
+      await page.getByRole('button', { name: 'Guardar diseño', exact: true }).click();
       await expect(page.getByText(/Diseño guardado/)).toBeVisible();
       const controles = page.locator('section[aria-labelledby="controles-titulo"]');
       await expect(controles.getByText('Guardado', { exact: true })).toBeVisible();

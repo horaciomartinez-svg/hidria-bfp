@@ -1,12 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
+  crearDisenoPreset,
+  eliminarDisenoPreset,
   guardarDiseno,
+  listarDisenos,
   mensajeDeError,
   obtenerDiseno,
   obtenerProyecto,
+  type DisenoPreset,
   type ProyectoCompleto,
 } from '../lib/api'
+import { ACENTOS_INSTITUCIONALES } from '../lib/paleta'
 import {
   calcularLayout,
   DISENO_POR_DEFECTO,
@@ -50,6 +55,12 @@ export default function PersonalizarPage() {
   const [errorGuardado, setErrorGuardado] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [cambiosSinGuardar, setCambiosSinGuardar] = useState(false)
+  const [presets, setPresets] = useState<DisenoPreset[]>([])
+  const [presetSeleccionado, setPresetSeleccionado] = useState('')
+  const [nombrePreset, setNombrePreset] = useState('')
+  const [mensajePreset, setMensajePreset] = useState<string | null>(null)
+  const [errorPreset, setErrorPreset] = useState<string | null>(null)
+  const [guardandoPreset, setGuardandoPreset] = useState(false)
 
   const recargar = useCallback(() => {
     setIntento((anterior) => anterior + 1)
@@ -97,6 +108,20 @@ export default function PersonalizarPage() {
     }
   }, [idValido, proyectoId, intento])
 
+  useEffect(() => {
+    let activo = true
+    listarDisenos()
+      .then((lista) => {
+        if (activo) setPresets(lista)
+      })
+      .catch((error: unknown) => {
+        if (activo) setErrorPreset(`No se pudieron cargar los presets (${mensajeDeError(error)}).`)
+      })
+    return () => {
+      activo = false
+    }
+  }, [])
+
   const layout = useMemo(() => {
     if (estado.tipo !== 'listo') return null
     return calcularLayout({
@@ -139,6 +164,63 @@ export default function PersonalizarPage() {
     setCambiosSinGuardar(true)
     setMensajeExito(null)
     setErrorGuardado(null)
+  }
+
+  async function recargarPresets(): Promise<void> {
+    try {
+      setPresets(await listarDisenos())
+    } catch (error) {
+      setErrorPreset(`No se pudieron cargar los presets (${mensajeDeError(error)}).`)
+    }
+  }
+
+  function aplicarPreset(preset: DisenoPreset): void {
+    setDiseno(disenoEfectivo(preset.parametros))
+    setCambiosSinGuardar(true)
+    setMensajeExito(null)
+    setErrorGuardado(null)
+    setMensajePreset(`Preset «${preset.nombre}» aplicado a la vista previa. Guarda el diseño para fijarlo.`)
+  }
+
+  async function guardarComoPreset(): Promise<void> {
+    const nombre = nombrePreset.trim()
+    if (nombre.length === 0) {
+      setErrorPreset('Escribe un nombre para el preset de empresa.')
+      return
+    }
+    setGuardandoPreset(true)
+    setErrorPreset(null)
+    setMensajePreset(null)
+    try {
+      const creado = await crearDisenoPreset(nombre, diseno)
+      await recargarPresets()
+      setNombrePreset('')
+      setMensajePreset(`Preset «${creado.nombre}» guardado para reutilizarlo en proyectos nuevos.`)
+    } catch (error) {
+      setErrorPreset(mensajeDeError(error))
+    } finally {
+      setGuardandoPreset(false)
+    }
+  }
+
+  async function borrarPreset(preset: DisenoPreset): Promise<void> {
+    setGuardandoPreset(true)
+    setErrorPreset(null)
+    setMensajePreset(null)
+    try {
+      await eliminarDisenoPreset(preset.id)
+      await recargarPresets()
+      if (presetSeleccionado === String(preset.id)) setPresetSeleccionado('')
+      setMensajePreset(`Preset «${preset.nombre}» eliminado.`)
+    } catch (error) {
+      setErrorPreset(mensajeDeError(error))
+    } finally {
+      setGuardandoPreset(false)
+    }
+  }
+
+  function aplicarPaletaInstitucional(colorLinea: string, colorFuente: string): void {
+    actualizarDiseno({ color_linea: colorLinea, color_fuente: colorFuente })
   }
 
   if (estado.tipo === 'cargando') {
@@ -236,6 +318,87 @@ export default function PersonalizarPage() {
             </Badge>
           </div>
 
+          <div
+            className="mt-4 rounded-xl border border-slate-200 bg-slate-50/70 p-3"
+            data-testid="presets-empresa"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h4 className="text-sm font-semibold text-brand-charcoal">Presets de empresa</h4>
+              <Badge className="border-slate-300 bg-white text-slate-600">{presets.length}</Badge>
+            </div>
+            <p className="mt-1 text-xs text-slate-500">
+              Diseños reutilizables (§4.2b) que pueden aplicarse a proyectos nuevos como diseño inicial.
+            </p>
+            {presets.length === 0 ? (
+              <p className="mt-2 text-xs text-slate-500" data-testid="presets-vacio">
+                Aún no hay presets. Guarda este diseño con un nombre para reutilizarlo.
+              </p>
+            ) : (
+              <ul className="mt-2 space-y-2" data-testid="presets-lista">
+                {presets.map((preset) => (
+                  <li
+                    key={preset.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2 py-1.5"
+                  >
+                    <span className="min-w-0 truncate text-xs text-brand-charcoal" title={preset.nombre}>
+                      {preset.nombre}
+                    </span>
+                    <span className="flex gap-1">
+                      <button
+                        type="button"
+                        className="boton-secundario px-2 py-1 text-xs"
+                        data-testid={`aplicar-preset-${preset.id}`}
+                        onClick={() => aplicarPreset(preset)}
+                      >
+                        Aplicar
+                      </button>
+                      <button
+                        type="button"
+                        className="boton-secundario px-2 py-1 text-xs text-red-700"
+                        data-testid={`eliminar-preset-${preset.id}`}
+                        onClick={() => void borrarPreset(preset)}
+                        disabled={guardandoPreset}
+                      >
+                        Eliminar
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="mt-3 space-y-2">
+              <input
+                className="campo-input"
+                type="text"
+                maxLength={80}
+                placeholder="Nombre del preset (p. ej. Institucional Valia)"
+                value={nombrePreset}
+                onChange={(evento) => setNombrePreset(evento.target.value)}
+                data-testid="preset-nombre"
+                aria-label="Nombre del preset"
+              />
+              <button
+                type="button"
+                className="boton-secundario w-full"
+                onClick={() => void guardarComoPreset()}
+                disabled={guardandoPreset || nombrePreset.trim().length === 0}
+                data-testid="guardar-preset"
+              >
+                {guardandoPreset ? 'Guardando preset…' : 'Guardar diseño actual como preset'}
+              </button>
+            </div>
+            {mensajePreset ? (
+              <p className="mt-2 text-xs text-emerald-700" data-testid="preset-mensaje">
+                {mensajePreset}
+              </p>
+            ) : null}
+            {errorPreset ? (
+              <p className="mt-2 text-xs text-red-700" data-testid="preset-error">
+                {errorPreset}
+              </p>
+            ) : null}
+          </div>
+
           <div className="mt-4 space-y-4">
             <Campo
               id="diseno-color-linea"
@@ -255,6 +418,34 @@ export default function PersonalizarPage() {
                 <code className="rounded bg-slate-100 px-2 py-1 font-mono text-xs text-brand-charcoal">
                   {diseno.color_linea}
                 </code>
+              </div>
+            </Campo>
+
+            <Campo
+              id="diseno-paleta"
+              etiqueta="Paleta institucional"
+              ayuda="Acentos MD-OHI/SRHDS; la paleta por categoría sigue fija (RB-BFP-17)."
+            >
+              <div className="flex flex-wrap gap-2" data-testid="paleta-institucional">
+                {ACENTOS_INSTITUCIONALES.map((acento) => (
+                  <button
+                    key={acento.nombre}
+                    type="button"
+                    className="flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-brand-charcoal hover:border-brand-turquoise"
+                    onClick={() =>
+                      aplicarPaletaInstitucional(acento.color_linea, acento.color_fuente)
+                    }
+                    title={`Aplicar ${acento.nombre}`}
+                    data-testid={`paleta-${acento.nombre}`}
+                  >
+                    <span
+                      className="h-4 w-4 rounded-sm border border-slate-300"
+                      style={{ backgroundColor: acento.color_linea }}
+                      aria-hidden="true"
+                    />
+                    {acento.nombre}
+                  </button>
+                ))}
               </div>
             </Campo>
 
@@ -402,8 +593,9 @@ export default function PersonalizarPage() {
             </div>
           ) : null}
           <p className="border-t border-slate-100 p-4 text-xs text-slate-500">
-            La verificación completa y la exportación PNG/PDF/JSON están disponibles en
-            «Diagrama» (P3); esta pantalla solo previsualiza el documento con el diseño activo.
+            La verificación completa, el checklist y la exportación PNG/PDF/JSON (con PDF Unicode)
+            están disponibles en «Diagrama»; esta pantalla previsualiza y guarda el diseño activo.
+            Los presets de empresa se pueden aplicar aquí o al crear un proyecto nuevo.
           </p>
         </section>
       </div>

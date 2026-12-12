@@ -1,4 +1,4 @@
-# CI de SnapFlowH2O (BFD MD-OHI) — fases P0–P3
+# CI de SnapFlowH2O (BFD MD-OHI) — fases P0–P4 (final)
 # El ruleset `proteccion-main` exige EXACTAMENTE los check contexts
 # `build`, `lint`, `d1-tests` y `e2e`: los ids y los `name` de los jobs
 # deben permanecer iguales a esos literales.

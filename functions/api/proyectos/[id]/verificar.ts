@@ -13,12 +13,10 @@
  * exportación aunque el grafo sea válido. `valido` no se altera: sigue siendo
  * el veredicto del grafo.
  *
- * La lógica vive en módulos puros compartidos:
- * `src/lib/bfpGraph.ts` (grafo/balance) y `src/lib/bfpChecklist.ts` (checklist).
+ * La construcción vive en `functions/_lib/verificacion.ts` (compartida con
+ * `GET /api/proyectos/:id/exportar`).
  */
 
-import { evaluarChecklist, motivosNoExportable } from "../../../../src/lib/bfpChecklist";
-import { validarBFD } from "../../../../src/lib/bfpGraph";
 import { obtenerDb } from "../../../_lib/db";
 import { json } from "../../../_lib/http";
 import { idDeProyecto } from "../../../_lib/params";
@@ -28,6 +26,7 @@ import {
   listarCorrientes,
 } from "../../../_lib/repositorio";
 import { manejarPorMetodo } from "../../../_lib/router";
+import { construirVerificacion } from "../../../_lib/verificacion";
 
 export const onRequest = manejarPorMetodo({
   POST: async (context) => {
@@ -40,31 +39,6 @@ export const onRequest = manejarPorMetodo({
       listarCorrientes(db, proyectoId),
     ]);
 
-    const verificacion = validarBFD(proyecto, bloques, corrientes);
-    const checklist = evaluarChecklist(
-      proyecto,
-      bloques,
-      corrientes,
-      verificacion,
-    );
-    const motivos = motivosNoExportable(proyecto, verificacion, checklist);
-
-    // RB-BFP-15: el candado exige `valido && responsable` (grafo) Y que no haya
-    // motivos de bloqueo; `checklist_falla` (punto automático en falla) impide
-    // exportar. `valido` se conserva tal cual.
-    const exportable = verificacion.exportable && motivos.length === 0;
-
-    const resumen = { pasa: 0, falla: 0, manual: 0, no_aplica: 0 };
-    for (const punto of checklist) {
-      resumen[punto.estado] += 1;
-    }
-
-    return json({
-      ...verificacion,
-      exportable,
-      checklist,
-      resumen_checklist: resumen,
-      motivos_no_exportable: motivos,
-    });
+    return json(construirVerificacion(proyecto, bloques, corrientes));
   },
 });

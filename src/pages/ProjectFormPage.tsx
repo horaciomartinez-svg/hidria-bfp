@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
+  guardarDiseno,
+  listarDisenos,
   mensajeDeError,
   obtenerProyecto,
+  type DisenoPreset,
   type Proyecto,
 } from '../lib/api'
 import { ProjectForm } from '../components/ProjectForm'
@@ -24,6 +27,9 @@ export default function ProjectFormPage() {
     esEdicion ? { tipo: 'cargando' } : { tipo: 'listo', proyecto: null },
   )
   const [intento, setIntento] = useState(0)
+  const [presets, setPresets] = useState<DisenoPreset[]>([])
+  const [presetSeleccionado, setPresetSeleccionado] = useState('')
+  const [errorPreset, setErrorPreset] = useState<string | null>(null)
 
   const recargar = useCallback(() => {
     setIntento((anterior) => anterior + 1)
@@ -61,19 +67,42 @@ export default function ProjectFormPage() {
     }
   }, [esEdicion, proyectoId, intento])
 
+  useEffect(() => {
+    if (esEdicion) return
+    let activo = true
+    listarDisenos()
+      .then((lista) => {
+        if (activo) setPresets(lista)
+      })
+      .catch((error: unknown) => {
+        if (activo) setErrorPreset(`No se pudieron cargar los presets (${mensajeDeError(error)}).`)
+      })
+    return () => {
+      activo = false
+    }
+  }, [esEdicion])
+
   const manejarGuardado = useCallback(
     (proyecto: Proyecto, esNuevo: boolean) => {
-      if (esNuevo) {
-        navigate(`/editar/${proyecto.id}/bloques`, {
-          state: {
-            aviso: `Proyecto «${proyecto.empresa}» creado. Ahora agrega los bloques del BFD.`,
-          },
-        })
+      if (!esNuevo) {
+        setEstado({ tipo: 'listo', proyecto })
         return
       }
-      setEstado({ tipo: 'listo', proyecto })
+      void (async () => {
+        let aviso = `Proyecto «${proyecto.empresa}» creado. Ahora agrega los bloques del BFD.`
+        const preset = presets.find((item) => String(item.id) === presetSeleccionado)
+        if (preset) {
+          try {
+            await guardarDiseno(proyecto.id, preset.parametros)
+            aviso += ` Diseño inicial «${preset.nombre}» aplicado.`
+          } catch (error) {
+            aviso += ` No se pudo aplicar el preset «${preset.nombre}» (${mensajeDeError(error)}). Puedes elegirlo en Personalizar.`
+          }
+        }
+        navigate(`/editar/${proyecto.id}/bloques`, { state: { aviso } })
+      })()
     },
-    [navigate],
+    [navigate, presets, presetSeleccionado],
   )
 
   if (estado.tipo === 'cargando') {
@@ -132,6 +161,40 @@ export default function ProjectFormPage() {
       {proyecto ? (
         <div className="mt-6">
           <ProjectSteps proyectoId={proyecto.id} activo="datos" />
+        </div>
+      ) : null}
+
+      {!esEdicion ? (
+        <div className="tarjeta mt-6 p-5 sm:p-6">
+          <h3 className="text-base font-semibold text-brand-charcoal">Diseño inicial del BFD</h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Opcional: aplica un preset de empresa al proyecto nuevo. Sin selección se usan los
+            defaults neutros (líneas negras, cuadros rectos, Arial, texto negro; RB-BFP-18).
+          </p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+            <label className="flex-1 text-sm font-medium text-brand-charcoal" htmlFor="preset-inicial">
+              Preset de diseño
+              <select
+                id="preset-inicial"
+                className="campo-input mt-1"
+                value={presetSeleccionado}
+                onChange={(evento) => setPresetSeleccionado(evento.target.value)}
+                data-testid="preset-inicial"
+              >
+                <option value="">Neutro (defaults RB-BFP-18)</option>
+                {presets.map((preset) => (
+                  <option key={preset.id} value={String(preset.id)}>
+                    {preset.nombre}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          {errorPreset ? (
+            <p className="mt-2 text-xs text-amber-700" data-testid="preset-inicial-error">
+              {errorPreset}
+            </p>
+          ) : null}
         </div>
       ) : null}
 

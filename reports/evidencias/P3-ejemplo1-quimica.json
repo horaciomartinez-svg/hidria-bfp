@@ -1,8 +1,8 @@
 {
   "meta": {
     "formato": "snapflowh2o-bfd-json",
-    "version_formato": "1.0",
-    "generado_en": "2026-12-12T22:18:39.348Z",
+    "version_formato": "1.1",
+    "generado_en": "2026-12-12T23:16:43.272Z",
     "control_documental": {
       "titulo": "Diagrama de Bloques de Agua — industria química",
       "empresa": "Industria Química Ejemplo",
@@ -26,8 +26,8 @@
     "frontera_sistema": "De la toma de red municipal y el pozo profundo hasta la descarga al cuerpo receptor",
     "responsable": "Ingeniería de Procesos (ejemplo Instructivo)",
     "version": 1,
-    "created_at": "2026-12-12 22:18:36",
-    "updated_at": "2026-12-12 22:18:36"
+    "created_at": "2026-12-12 23:16:39",
+    "updated_at": "2026-12-12 23:16:39"
   },
   "diseno": {
     "color_linea": "#000000",
@@ -442,6 +442,74 @@
       "metodo_estimacion": null,
       "fuente_dato": "Ejemplo 1 — Instructivo SRHDS, Tabla 3",
       "estado_fisico": null
+    }
+  ],
+  "contadores": [
+    {
+      "prefijo": "ALM",
+      "ultimo_consecutivo": 1
+    },
+    {
+      "prefijo": "CAP",
+      "ultimo_consecutivo": 2
+    },
+    {
+      "prefijo": "EVA",
+      "ultimo_consecutivo": 2
+    },
+    {
+      "prefijo": "PRE",
+      "ultimo_consecutivo": 1
+    },
+    {
+      "prefijo": "PRO",
+      "ultimo_consecutivo": 3
+    },
+    {
+      "prefijo": "TRA",
+      "ultimo_consecutivo": 1
+    }
+  ],
+  "codigos_historicos": [
+    {
+      "codigo": "ALM-01",
+      "creado_en": "2026-12-12 23:16:39"
+    },
+    {
+      "codigo": "CAP-01",
+      "creado_en": "2026-12-12 23:16:39"
+    },
+    {
+      "codigo": "CAP-02",
+      "creado_en": "2026-12-12 23:16:39"
+    },
+    {
+      "codigo": "EVA-01",
+      "creado_en": "2026-12-12 23:16:39"
+    },
+    {
+      "codigo": "EVA-02",
+      "creado_en": "2026-12-12 23:16:39"
+    },
+    {
+      "codigo": "PRE-01",
+      "creado_en": "2026-12-12 23:16:39"
+    },
+    {
+      "codigo": "PRO-01",
+      "creado_en": "2026-12-12 23:16:39"
+    },
+    {
+      "codigo": "PRO-02",
+      "creado_en": "2026-12-12 23:16:39"
+    },
+    {
+      "codigo": "PRO-03",
+      "creado_en": "2026-12-12 23:16:39"
+    },
+    {
+      "codigo": "TRA-01",
+      "creado_en": "2026-12-12 23:16:39"
     }
   ],
   "verificacion": {

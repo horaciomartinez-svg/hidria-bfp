@@ -292,7 +292,7 @@ try {
 }
 
 if (codigoSalida === 0) {
-  log('resultado: OK — contratos API-P0, API-P1, API-P2 y API-P3 en verde.');
+  log('resultado: OK — contratos API-P0, API-P1, API-P2, API-P3 y API-P4 en verde.');
 } else {
   logError(`resultado: FALLÓ (exit code ${codigoSalida}).`);
 }
