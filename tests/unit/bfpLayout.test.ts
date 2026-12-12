@@ -477,20 +477,42 @@ describe('bfpLayout · personalización del diseño (DA-BFP-10/RB-BFP-18)', () =
 });
 
 describe('bfpLayout · legibilidad: sin colisiones de etiquetas (RB-BFP-19)', () => {
-  it('los 3 fixtures no tienen solapes etiqueta↔bloque ni etiqueta↔etiqueta', () => {
+  it('los 3 fixtures: 0 solapes y 0 cruces etiqueta↔línea (margen 3, margenLinea 2.5)', () => {
     for (const archivo of ['ejemplo1-quimica.json', 'ejemplo2-maquiladora.json', 'ejemplo3-central.json']) {
       const layout = layoutDeFixture(archivo);
-      const colisiones = detectarColisionesEtiquetas(layout, 3);
+      const colisiones = detectarColisionesEtiquetas(layout, 3, 2.5);
+      const porTipo = (tipo: string) => colisiones.filter((colision) => colision.tipo === tipo);
       expect(
-        colisiones,
-        `${archivo}: ${JSON.stringify(colisiones.slice(0, 5))}`,
+        porTipo('etiqueta-bloque'),
+        `${archivo} etiqueta↔bloque: ${JSON.stringify(porTipo('etiqueta-bloque').slice(0, 5))}`,
+      ).toEqual([]);
+      expect(
+        porTipo('etiqueta-etiqueta'),
+        `${archivo} etiqueta↔etiqueta: ${JSON.stringify(porTipo('etiqueta-etiqueta').slice(0, 5))}`,
+      ).toEqual([]);
+      expect(
+        porTipo('etiqueta-linea'),
+        `${archivo} etiqueta↔línea: ${JSON.stringify(porTipo('etiqueta-linea').slice(0, 5))}`,
       ).toEqual([]);
     }
   });
 
-  it('un fan-out (1 origen→5) y un in-degree>1 (5→1) sin colisiones de etiquetas', () => {
+  it('asociación correcta en los 3 fixtures: propia ≤ 16 px y estrictamente menor que cualquier ajena', () => {
+    for (const archivo of ['ejemplo1-quimica.json', 'ejemplo2-maquiladora.json', 'ejemplo3-central.json']) {
+      const layout = layoutDeFixture(archivo);
+      const malAsociadas = detectarColisionesEtiquetas(layout, 3, 1.5).filter(
+        (colision) => colision.tipo === 'asociacion',
+      );
+      expect(
+        malAsociadas,
+        `${archivo} mal asociadas: ${JSON.stringify(malAsociadas.slice(0, 5))}`,
+      ).toEqual([]);
+    }
+  });
+
+  it('un fan-out (1 origen→5) y un fan-in EVA (3 entradas) sin colisiones de etiquetas', () => {
     const proyecto: ProyectoLayout = {
-      empresa: 'QA Layout fan-out',
+      empresa: 'QA Layout fan-out/fan-in',
       planta: null,
       descripcion_proceso: 'Diagrama de Bloques de Agua',
       anio_base: 2026,
@@ -499,7 +521,9 @@ describe('bfpLayout · legibilidad: sin colisiones de etiquetas (RB-BFP-19)', ()
       version: 1,
       responsable: 'QA Layout',
     };
-    const bloques = [
+
+    // Fan-out: CAP-01 alimenta 5 procesos y todo converge en TRA-01 → EVA-01.
+    const bloquesFanOut = [
       bloqueDePrueba(1, 'CAP-01', 1, 'Toma de red municipal'),
       bloqueDePrueba(2, 'PRO-01', 4, 'Reactores de síntesis'),
       bloqueDePrueba(3, 'PRO-02', 4, 'Torres de enfriamiento'),
@@ -509,13 +533,11 @@ describe('bfpLayout · legibilidad: sin colisiones de etiquetas (RB-BFP-19)', ()
       bloqueDePrueba(7, 'TRA-01', 5, 'PTAR de proceso'),
       bloqueDePrueba(8, 'EVA-01', 6, 'Descarga cuerpo receptor'),
     ];
-    const corrientes = [
+    const corrientesFanOut = [
       corrienteDePrueba({ id: 1, tipo: 'entrada_externa', destino: 1, caudal: 500, origenTexto: 'Red municipal' }),
-      corrienteDePrueba({ id: 2, tipo: 'salida_bloque', origen: 1, destino: 2, caudal: 100 }),
-      corrienteDePrueba({ id: 3, tipo: 'salida_bloque', origen: 1, destino: 3, caudal: 100 }),
-      corrienteDePrueba({ id: 4, tipo: 'salida_bloque', origen: 1, destino: 4, caudal: 100 }),
-      corrienteDePrueba({ id: 5, tipo: 'salida_bloque', origen: 1, destino: 5, caudal: 100 }),
-      corrienteDePrueba({ id: 6, tipo: 'salida_bloque', origen: 1, destino: 6, caudal: 100 }),
+      ...[2, 3, 4, 5, 6].map((destino) =>
+        corrienteDePrueba({ id: destino, tipo: 'salida_bloque', origen: 1, destino, caudal: 100 }),
+      ),
       corrienteDePrueba({ id: 7, tipo: 'salida_bloque', origen: 2, destino: 7, caudal: 100 }),
       corrienteDePrueba({ id: 8, tipo: 'salida_bloque', origen: 3, destino: 7, caudal: 100 }),
       corrienteDePrueba({ id: 9, tipo: 'salida_bloque', origen: 4, destino: 7, caudal: 100 }),
@@ -524,19 +546,71 @@ describe('bfpLayout · legibilidad: sin colisiones de etiquetas (RB-BFP-19)', ()
       corrienteDePrueba({ id: 12, tipo: 'salida_bloque', origen: 7, destino: 8, caudal: 500 }),
       corrienteDePrueba({ id: 13, tipo: 'salida_sistema', origen: 8, caudal: 500, destinoTexto: 'Descarga al cuerpo receptor' }),
     ];
-    const layout = calcularLayout({ proyecto, bloques, corrientes, fecha: FECHA_FIJA });
-    const colisiones = detectarColisionesEtiquetas(layout, 3);
-    expect(colisiones, JSON.stringify(colisiones.slice(0, 5))).toEqual([]);
+    const fanOut = calcularLayout({ proyecto, bloques: bloquesFanOut, corrientes: corrientesFanOut, fecha: FECHA_FIJA });
+    expect(
+      detectarColisionesEtiquetas(fanOut, 3, 2.5),
+      JSON.stringify(detectarColisionesEtiquetas(fanOut, 3, 2.5).slice(0, 5)),
+    ).toEqual([]);
+
+    // Fan-in: 3 entradas a EVA-01 (PRE-01, TRA-01 y PRO-01) y fan-out de PRE-01.
+    const bloquesFanIn = [
+      bloqueDePrueba(1, 'CAP-01', 1, 'Toma de red municipal'),
+      bloqueDePrueba(2, 'PRE-01', 3, 'Filtración y suavizado'),
+      bloqueDePrueba(3, 'PRO-01', 4, 'Reactores de síntesis'),
+      bloqueDePrueba(4, 'TRA-01', 5, 'PTAR de proceso'),
+      bloqueDePrueba(5, 'EVA-01', 6, 'Descarga cuerpo receptor'),
+    ];
+    const corrientesFanIn = [
+      corrienteDePrueba({ id: 1, tipo: 'entrada_externa', destino: 1, caudal: 300, origenTexto: 'Red municipal' }),
+      corrienteDePrueba({ id: 2, tipo: 'salida_bloque', origen: 1, destino: 2, caudal: 300 }),
+      corrienteDePrueba({ id: 3, tipo: 'salida_bloque', origen: 2, destino: 3, caudal: 150 }),
+      corrienteDePrueba({ id: 4, tipo: 'salida_bloque', origen: 2, destino: 5, caudal: 50 }),
+      corrienteDePrueba({ id: 5, tipo: 'salida_bloque', origen: 3, destino: 4, caudal: 100 }),
+      corrienteDePrueba({ id: 6, tipo: 'perdida_evap', origen: 3, caudal: 50, destinoTexto: 'Evaporación' }),
+      corrienteDePrueba({ id: 7, tipo: 'salida_bloque', origen: 4, destino: 5, caudal: 100 }),
+      corrienteDePrueba({ id: 8, tipo: 'salida_sistema', origen: 5, caudal: 150, destinoTexto: 'Descarga al cuerpo receptor' }),
+    ];
+    const fanIn = calcularLayout({ proyecto, bloques: bloquesFanIn, corrientes: corrientesFanIn, fecha: FECHA_FIJA });
+    expect(
+      detectarColisionesEtiquetas(fanIn, 3, 2.5),
+      JSON.stringify(detectarColisionesEtiquetas(fanIn, 3, 2.5).slice(0, 5)),
+    ).toEqual([]);
   });
 
-  it('la herramienta de detección sí reporta un solape forzado (control positivo)', () => {
+  it('la detección sí reporta solapes y cruces forzados (control positivo)', () => {
     const layout = layoutDeFixture('ejemplo1-quimica.json');
-    const forzado: LayoutBFD = JSON.parse(JSON.stringify(layout));
-    const etiqueta = forzado.corrientes[0].etiqueta;
-    const bloque = forzado.bloques[0];
-    etiqueta.x = bloque.x + 2;
-    etiqueta.y = bloque.y + 2;
-    const colisiones = detectarColisionesEtiquetas(forzado, 0);
-    expect(colisiones.some((colision) => colision.tipo === 'etiqueta-bloque')).toBe(true);
+
+    // Solape etiqueta↔bloque forzado.
+    const forzadoBloque: LayoutBFD = JSON.parse(JSON.stringify(layout));
+    const etiquetaBloque = forzadoBloque.corrientes[0].etiqueta;
+    etiquetaBloque.x = forzadoBloque.bloques[0].x + 2;
+    etiquetaBloque.y = forzadoBloque.bloques[0].y + 2;
+    expect(
+      detectarColisionesEtiquetas(forzadoBloque, 0).some((colision) => colision.tipo === 'etiqueta-bloque'),
+    ).toBe(true);
+
+    // Etiqueta↔línea forzado: la etiqueta se coloca sobre un segmento propio.
+    const forzadoLinea: LayoutBFD = JSON.parse(JSON.stringify(layout));
+    const corrienteLinea = forzadoLinea.corrientes.find((corriente) => corriente.puntos.length >= 2);
+    expect(corrienteLinea).toBeTruthy();
+    const punto = corrienteLinea!.puntos[0];
+    corrienteLinea!.etiqueta.x = punto.x;
+    corrienteLinea!.etiqueta.y = punto.y;
+    expect(
+      detectarColisionesEtiquetas(forzadoLinea, 0, 2).some((colision) => colision.tipo === 'etiqueta-linea'),
+    ).toBe(true);
+
+    // Asociación forzada: la etiqueta se aleja de su línea y se pega a otra.
+    const forzadoAsociacion: LayoutBFD = JSON.parse(JSON.stringify(layout));
+    const etiquetaAsociacion = forzadoAsociacion.corrientes[0].etiqueta;
+    const corrienteAjena = forzadoAsociacion.corrientes[forzadoAsociacion.corrientes.length - 1];
+    const puntoAjeno = corrienteAjena.puntos[corrienteAjena.puntos.length - 1];
+    etiquetaAsociacion.x = puntoAjeno.x - 5;
+    etiquetaAsociacion.y = puntoAjeno.y - 5;
+    expect(
+      detectarColisionesEtiquetas(forzadoAsociacion, 0, 0).some(
+        (colision) => colision.tipo === 'asociacion',
+      ),
+    ).toBe(true);
   });
 });

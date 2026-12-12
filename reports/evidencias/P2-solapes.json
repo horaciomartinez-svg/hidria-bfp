@@ -5,14 +5,19 @@
       "etiqueta_bloque": 0,
       "etiqueta_etiqueta": 0,
       "etiqueta_banda": 0,
-      "fuera_lienzo": 0
+      "fuera_lienzo": 0,
+      "etiqueta_linea": 0,
+      "mal_asociadas": 0
     },
     "detalle": {
       "etiquetas": 19,
       "etiquetaVsBloque": [],
       "etiquetaVsEtiqueta": [],
       "etiquetaVsBanda": [],
-      "fueraLienzo": []
+      "fueraLienzo": [],
+      "margen_lineas": 2.5,
+      "etiquetaVsLinea": [],
+      "malAsociadas": []
     }
   },
   {
@@ -21,14 +26,19 @@
       "etiqueta_bloque": 0,
       "etiqueta_etiqueta": 0,
       "etiqueta_banda": 0,
-      "fuera_lienzo": 0
+      "fuera_lienzo": 0,
+      "etiqueta_linea": 0,
+      "mal_asociadas": 0
     },
     "detalle": {
       "etiquetas": 21,
       "etiquetaVsBloque": [],
       "etiquetaVsEtiqueta": [],
       "etiquetaVsBanda": [],
-      "fueraLienzo": []
+      "fueraLienzo": [],
+      "margen_lineas": 2.5,
+      "etiquetaVsLinea": [],
+      "malAsociadas": []
     }
   },
   {
@@ -37,14 +47,19 @@
       "etiqueta_bloque": 0,
       "etiqueta_etiqueta": 0,
       "etiqueta_banda": 0,
-      "fuera_lienzo": 0
+      "fuera_lienzo": 0,
+      "etiqueta_linea": 0,
+      "mal_asociadas": 0
     },
     "detalle": {
       "etiquetas": 18,
       "etiquetaVsBloque": [],
       "etiquetaVsEtiqueta": [],
       "etiquetaVsBanda": [],
-      "fueraLienzo": []
+      "fueraLienzo": [],
+      "margen_lineas": 2.5,
+      "etiquetaVsLinea": [],
+      "malAsociadas": []
     }
   }
 ]

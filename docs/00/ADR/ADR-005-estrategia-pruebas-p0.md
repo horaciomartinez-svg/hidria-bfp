@@ -418,16 +418,26 @@ npm run test:e2e       # requiere `npx playwright install chromium` la 1.ª vez
 - El script fuerza el tamaño CSS del SVG a 1056×816 antes de capturar (el
   componente es responsive) y comprueba que el SVG contiene al menos un
   `data-codigo` por bloque y rótulos «m³/d».
+- **Legibilidad (H-01/H-02 del dictamen P2):** con `getBBox` y
+  `getPointAtLength` (muestreo cada 2 px), el script mide por fixture y escribe
+  en `solapes.json`: etiqueta↔bloque, etiqueta↔etiqueta, etiqueta↔banda de
+  columnas, etiquetas fuera del lienzo, **etiqueta↔línea** (margen 2.5 px) y
+  **asociación etiqueta↔corriente** por `data-corriente-id` (distancia a la
+  polilínea propia ≤16 px y estrictamente menor que a cualquier ajena). El
+  script devuelve **exit 1** si cualquiera de esas métricas no es 0; en la
+  corrida final los 3 fixtures dieron 0/0 (sin roces que justificar).
 - Los archivos los copia el supervisor a `reports/evidencias/`; el revisor los
   coteja con las Figuras 2–4 del Instructivo (ADR-009 §L6) y el dictamen P2.
 
 ## 17. Criterios de aceptación P2
 
-1. `npm run test:unit` en verde incluyendo `bfpLayout` (27 pruebas nuevas).
+1. `npm run test:unit` en verde incluyendo `bfpLayout` (31 pruebas, con
+   legibilidad 0/0: solapes, cruces etiqueta↔línea y asociación).
 2. `npm run test:d1` en verde incluyendo `api-p2` (migración 0003, `/diseno`).
 3. `npm run test:e2e` en verde incluyendo el flujo captura→personalizar→dibujo
    y el smoke/P1 ajustados.
-4. `node scripts/evidencias-p2.mjs` genera 3 SVG + 3 PNG 2112×1632.
+4. `node scripts/evidencias-p2.mjs` genera 3 SVG + 3 PNG 2112×1632 y devuelve
+   exit 0 solo si `solapes.json` reporta 0 en las 6 métricas de legibilidad.
 5. Sin P3/R2 adelantados; sin secretos; CI 4/4 (mismos jobs).
 
 ## 18. Riesgos P2 añadidos

@@ -118,11 +118,14 @@ test.describe('P2 · captura → personalizar → dibujo', () => {
       expect(cajaEva01, 'EVA-01 debe existir').toBeTruthy();
       expect(cajaEva01!.x).toBeGreaterThan(cajaPro01!.x);
 
-      // Rótulos: caudales m³/d y textos externos R-7.
+      // Rótulos: caudales m³/d y textos externos R-7 (las etiquetas largas se
+      // parten en líneas/tspans, por eso se comprueban por fragmentos).
       const contenido = (await svg.textContent()) ?? '';
       expect(contenido).toContain('m³/d');
       expect(contenido).toContain('Red municipal');
-      expect(contenido).toContain('Producto — agua incorporada');
+      expect(contenido).toContain('Producto');
+      expect(contenido).toContain('incorporada');
+      expect(contenido).toContain('96 m³/d');
 
       // El diseño guardado se aplica al SVG del documento.
       const rutas = svg.locator('[data-tipo-corriente] polyline');

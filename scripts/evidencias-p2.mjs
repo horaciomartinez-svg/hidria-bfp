@@ -48,6 +48,8 @@ const ALTO_LIENZO = 816;
 let servidor = null;
 let navegador = null;
 const proyectosCreados = [];
+/** Fallos de legibilidad (solapes/cruces/mala asociación) acumulados. */
+let fallosLegibilidad = 0;
 
 async function apagar() {
   if (navegador) {
@@ -110,6 +112,8 @@ function dimensionesPng(archivo) {
 
 /** Fuerza el tamaño CSS del SVG a 1056×816 para una captura 2× exacta. */
 const ESTILO_LIENZO = `svg[data-testid="bfd-svg"] { width: ${ANCHO_LIENZO}px !important; height: ${ALTO_LIENZO}px !important; max-width: none !important; }`;
+/** Margen de detección de cruces etiqueta↔línea (H-01). */
+const MARGEN_LINEAS = 2.5;
 
 /**
  * Mide solapes reales con `getBBox` (coordenadas del viewBox, no CSS):
@@ -178,6 +182,108 @@ async function medirSolapes(pagina) {
 
     return { etiquetas: etiquetas.length, etiquetaVsBloque, etiquetaVsEtiqueta, etiquetaVsBanda, fueraLienzo };
   });
+}
+
+/**
+ * Mide con `getPointAtLength` si alguna etiqueta es atravesada por una línea
+ * de corriente (propia o ajena) y la asociación etiqueta↔corriente por
+ * `data-corriente-id` (H-01/H-02 del dictamen P2): distancia de la etiqueta a
+ * su propia polilínea ≤ 16 px y menor que a cualquier polilínea ajena.
+ */
+async function medirLineasYAsociacion(pagina, margen = MARGEN_LINEAS) {
+  return pagina.evaluate((margenEvaluado) => {
+    const raiz = document.querySelector('[data-testid="bfd-svg"]');
+    if (!raiz) return { etiquetas: 0, etiquetaVsLinea: [], malAsociadas: [] };
+
+    const corrientes = [...raiz.querySelectorAll('g[data-tipo-corriente]')].map((grupo) => {
+      const id = grupo.getAttribute('data-corriente-id') ?? '?';
+      const poly = grupo.querySelector('polyline');
+      const muestras = [];
+      if (poly) {
+        const largo = poly.getTotalLength();
+        const paso = 2;
+        for (let distancia = 0; distancia <= largo; distancia += paso) {
+          const punto = poly.getPointAtLength(distancia);
+          muestras.push({ x: punto.x, y: punto.y });
+        }
+      }
+      const textos = [...grupo.querySelectorAll('text')].map((text) => {
+        const b = text.getBBox();
+        return {
+          texto: (text.textContent ?? '').trim().replace(/\s+/g, ' '),
+          x: b.x,
+          y: b.y,
+          x2: b.x + b.width,
+          y2: b.y + b.height,
+        };
+      });
+      return { id, tipo: grupo.getAttribute('data-tipo-corriente') ?? '?', muestras, textos };
+    });
+
+    const dentro = (punto, caja, margenCaja) =>
+      punto.x >= caja.x - margenCaja &&
+      punto.x <= caja.x2 + margenCaja &&
+      punto.y >= caja.y - margenCaja &&
+      punto.y <= caja.y2 + margenCaja;
+    const distancia = (punto, caja) => {
+      const dx = Math.max(caja.x - punto.x, 0, punto.x - caja.x2);
+      const dy = Math.max(caja.y - punto.y, 0, punto.y - caja.y2);
+      return Math.hypot(dx, dy);
+    };
+
+    const etiquetaVsLinea = [];
+    for (const corriente of corrientes) {
+      for (const text of corriente.textos) {
+        const cruzadaPor = corrientes
+          .filter((otra) => otra.muestras.some((muestra) => dentro(muestra, text, margenEvaluado)))
+          .map((otra) => otra.id);
+        if (cruzadaPor.length > 0) {
+          etiquetaVsLinea.push({
+            etiqueta: text.texto,
+            corriente: corriente.id,
+            cruzadaPor,
+            propia: cruzadaPor.includes(corriente.id),
+          });
+        }
+      }
+    }
+
+    const malAsociadas = [];
+    for (const corriente of corrientes) {
+      for (const text of corriente.textos) {
+        const propia = corriente.muestras.length
+          ? Math.min(...corriente.muestras.map((muestra) => distancia(muestra, text)))
+          : Number.POSITIVE_INFINITY;
+        let ajena = Number.POSITIVE_INFINITY;
+        let idAjena = null;
+        for (const otra of corrientes) {
+          if (otra.id === corriente.id) continue;
+          for (const muestra of otra.muestras) {
+            const d = distancia(muestra, text);
+            if (d < ajena) {
+              ajena = d;
+              idAjena = otra.id;
+            }
+          }
+        }
+        if (propia > 16 || propia >= ajena) {
+          malAsociadas.push({
+            etiqueta: text.texto,
+            corriente: corriente.id,
+            distanciaPropia: Number.isFinite(propia) ? Math.round(propia * 10) / 10 : null,
+            distanciaAjena: Number.isFinite(ajena) ? Math.round(ajena * 10) / 10 : null,
+            corrienteAjena: idAjena,
+          });
+        }
+      }
+    }
+
+    return {
+      etiquetas: corrientes.reduce((total, corriente) => total + corriente.textos.length, 0),
+      etiquetaVsLinea,
+      malAsociadas,
+    };
+  }, margen);
 }
 
 async function principal() {
@@ -280,6 +386,7 @@ async function principal() {
       solapes.etiquetaVsBanda.length +
       solapes.fueraLienzo.length;
     if (totalSolapes > 0) {
+      fallosLegibilidad += totalSolapes;
       logError(
         `AVISO ${definicion.id}: ${solapes.etiquetaVsBloque.length} etiqueta↔bloque, ` +
           `${solapes.etiquetaVsEtiqueta.length} etiqueta↔etiqueta, ` +
@@ -296,6 +403,33 @@ async function principal() {
       log('  legibilidad: 0 solapes de etiquetas');
     }
 
+    // H-01/H-02: etiquetas atravesadas por líneas y asociación etiqueta↔corriente.
+    const lineas = await medirLineasYAsociacion(pagina, MARGEN_LINEAS);
+    if (lineas.etiquetaVsLinea.length > 0 || lineas.malAsociadas.length > 0) {
+      fallosLegibilidad += lineas.etiquetaVsLinea.length + lineas.malAsociadas.length;
+      logError(
+        `AVISO ${definicion.id}: ${lineas.etiquetaVsLinea.length} etiqueta↔línea, ` +
+          `${lineas.malAsociadas.length} mal asociadas (margen ${MARGEN_LINEAS} px)`,
+      );
+      for (const cruce of lineas.etiquetaVsLinea) {
+        logError(
+          `  etiqueta "${cruce.etiqueta}" (corriente ${cruce.corriente}) atravesada por ` +
+            `${cruce.propia ? 'su propia línea' : 'línea ajena'} (${cruce.cruzadaPor.join(', ')})`,
+        );
+      }
+      for (const mala of lineas.malAsociadas) {
+        logError(
+          `  etiqueta "${mala.etiqueta}" (propia ${mala.distanciaPropia} px, ` +
+            `ajena ${mala.distanciaAjena} px de ${mala.corrienteAjena})`,
+        );
+      }
+    } else {
+      log(
+        `  asociación: 0 cruces etiqueta↔línea, 0 mal asociadas ` +
+          `(margen ${MARGEN_LINEAS} px, ${lineas.etiquetas} etiquetas)`,
+      );
+    }
+
     evidencias.push({
       id: definicion.id,
       bloque: numero,
@@ -310,8 +444,15 @@ async function principal() {
         etiqueta_etiqueta: solapes.etiquetaVsEtiqueta.length,
         etiqueta_banda: solapes.etiquetaVsBanda.length,
         fuera_lienzo: solapes.fueraLienzo.length,
+        etiqueta_linea: lineas.etiquetaVsLinea.length,
+        mal_asociadas: lineas.malAsociadas.length,
       },
-      detalle_solapes: solapes,
+      detalle_solapes: {
+        ...solapes,
+        margen_lineas: MARGEN_LINEAS,
+        etiquetaVsLinea: lineas.etiquetaVsLinea,
+        malAsociadas: lineas.malAsociadas,
+      },
     });
     log(`  → ${path.relative(REPO_ROOT, archivoPng)} (${ancho}×${alto} px)`);
     log(`  → ${path.relative(REPO_ROOT, archivoSvg)} (${bloques} bloques)`);
@@ -345,10 +486,19 @@ try {
     log(
       `  ${evidencia.id}: ${evidencia.png} (${evidencia.png_px}) + ${evidencia.svg} · ` +
         `solapes=${total} (bloque ${solapes.etiqueta_bloque}, etiqueta ${solapes.etiqueta_etiqueta}, ` +
-        `banda ${solapes.etiqueta_banda}, fuera ${solapes.fuera_lienzo})`,
+        `banda ${solapes.etiqueta_banda}, fuera ${solapes.fuera_lienzo}) · ` +
+        `etiqueta↔línea=${solapes.etiqueta_linea} · mal_asociadas=${solapes.mal_asociadas}`,
     );
   }
-  codigoSalida = 0;
+  if (fallosLegibilidad > 0) {
+    logError(
+      `LEGIBILIDAD: ${fallosLegibilidad} fallo(s) (H-01/H-02); se exige 0 cruces y 0 mal asociadas.`,
+    );
+    codigoSalida = 1;
+  } else {
+    log('LEGIBILIDAD: 0 solapes, 0 cruces etiqueta↔línea y 0 mal asociadas (H-01/H-02).');
+    codigoSalida = 0;
+  }
 } catch (error) {
   logError(`error generando la evidencia: ${error?.stack ?? error?.message ?? error}`);
   codigoSalida = 1;

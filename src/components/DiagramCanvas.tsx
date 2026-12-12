@@ -58,6 +58,8 @@ function LineasTexto({
   fontFamily,
   fill,
   weight,
+  corrienteId,
+  halo = false,
 }: {
   lineas: readonly string[]
   x: number
@@ -68,6 +70,10 @@ function LineasTexto({
   fontFamily: string
   fill: string
   weight?: number
+  /** Para evidencia/E2E: identifica la corriente dueña de la etiqueta. */
+  corrienteId?: number
+  /** Halo blanco de seguridad en rótulos sobre líneas (H-01). */
+  halo?: boolean
 }) {
   return (
     <text
@@ -78,6 +84,11 @@ function LineasTexto({
       fontSize={fontSize}
       fill={fill}
       fontWeight={weight}
+      data-corriente-id={corrienteId}
+      stroke={halo ? '#FFFFFF' : undefined}
+      strokeWidth={halo ? 3 : undefined}
+      strokeLinejoin={halo ? 'round' : undefined}
+      paintOrder={halo ? 'stroke' : undefined}
     >
       {lineas.map((linea, indice) => (
         <tspan
@@ -115,6 +126,7 @@ function CorrienteSvg({
     >
       <polyline
         points={textoPuntos}
+        data-corriente-id={corriente.id}
         fill="none"
         stroke={corriente.color}
         strokeWidth={1.4}
@@ -138,6 +150,8 @@ function CorrienteSvg({
         lineHeight={lineHeight}
         fontFamily={familiaFuente(fuente)}
         fill={colorTexto}
+        corrienteId={corriente.id}
+        halo
       />
     </g>
   )
