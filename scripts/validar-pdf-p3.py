@@ -72,10 +72,11 @@ def validar_pdf(ruta: Path) -> list[str]:
 
     for indice, texto in enumerate(paginas[1:], start=2):
         plano = normalizar(texto)
-        if not re.search(r"Delta\s*m³\s*/\s*d", plano):
-            errores.append(f"página {indice} sin encabezado «Delta m³/d» (H-02)")
-        if not re.search(r"\|\s*Delta\s*%\s*\|", plano):
-            errores.append(f"página {indice} sin encabezado «|Delta %|» (H-02)")
+        # P3 usaba "Delta" ASCII; P4/H-08 incrusta DejaVu y usa Δ real.
+        if not re.search(r"(?:Delta|Δ)\s*m³\s*/\s*d", plano):
+            errores.append(f"página {indice} sin encabezado «Delta/Δ m³/d» (H-02/H-08)")
+        if not re.search(r"\|\s*(?:Delta|Δ)\s*%\s*\|", plano):
+            errores.append(f"página {indice} sin encabezado «|Delta/Δ %|» (H-02/H-08)")
 
     ultima = normalizar(paginas[-1])
     if "exhaustividad del checklist es declarativa" not in ultima:

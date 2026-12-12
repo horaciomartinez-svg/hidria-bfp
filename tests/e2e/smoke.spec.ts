@@ -43,7 +43,8 @@ test.describe('P0 · smoke SnapFlowH2O', () => {
     expect(respuesta.status(), 'GET /manifest.webmanifest').toBe(200);
 
     const manifiesto = await respuesta.json();
-    expect(manifiesto.name).toBe('SnapFlowH2O');
+    // P4 (ADR-011 D1): el name definitivo añade el descriptor del producto.
+    expect(manifiesto.name).toContain('SnapFlowH2O');
     expect(manifiesto.short_name).toBe('SnapFlowH2O');
     expect(Array.isArray(manifiesto.icons)).toBe(true);
     expect(manifiesto.icons.length).toBeGreaterThan(0);

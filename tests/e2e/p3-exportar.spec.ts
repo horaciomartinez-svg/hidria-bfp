@@ -208,8 +208,15 @@ test.describe('P3 · verificación, candado y exportación', () => {
       expect(pdfTexto.startsWith('%PDF')).toBe(true);
       const paginas = (pdfTexto.match(/\/Type\s*\/Page(?!s)/g) ?? []).length;
       expect(paginas, 'el PDF debe tener página 1 (BFD) + tabla(s) por bloque').toBeGreaterThanOrEqual(2);
-      expect(pdfTexto).toContain('Control documental');
-      expect(pdfTexto).toContain('Tabla de entradas y salidas por bloque');
+      if (pdfTexto.includes('DejaVuSans')) {
+        // P4/H-08: fuente Unicode incrustada; el texto va codificado y la
+        // validación fina (Δ/acentos/control) la hace pypdf en la evidencia.
+        expect(pdfTexto).toMatch(/\/ToUnicode/);
+      } else {
+        // P3/H-02: texto Latin-1 saneado legible en el buffer.
+        expect(pdfTexto).toContain('Control documental');
+        expect(pdfTexto).toContain('Tabla de entradas y salidas por bloque');
+      }
 
       // --- JSON editable con control documental y checklist.
       const [descargaJson] = await Promise.all([
@@ -219,7 +226,9 @@ test.describe('P3 · verificación, candado y exportación', () => {
       expect(descargaJson.suggestedFilename()).toBe(`${NOMBRE_BASE}.json`);
       const json = JSON.parse((await bufferDeDescarga(descargaJson)).toString('utf8'));
       expect(json.meta.formato).toBe('snapflowh2o-bfd-json');
-      expect(json.meta.version_formato).toBe('1.0');
+      // P4 (API-P4 §3.1): con `GET /exportar` disponible el JSON es 1.1. El
+      // fallback honesto 1.0 solo aplica si el endpoint fallara (no en este flujo).
+      expect(json.meta.version_formato).toBe('1.1');
       expect(typeof json.meta.generado_en).toBe('string');
       expect(json.meta.control_documental).toMatchObject({
         empresa: 'Industria Química Ejemplo',

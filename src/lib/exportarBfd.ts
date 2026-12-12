@@ -18,6 +18,7 @@ import type {
   Verificacion,
 } from './api'
 import type { ParametrosDiseno } from './bfpLayout'
+import { exportarProyectoJson } from './api'
 
 export type ExtensionExportacion = 'png' | 'pdf' | 'json'
 
@@ -252,6 +253,42 @@ function filaBalance(
   return { entradas, salidas, totales, delta, pct, estado }
 }
 
+function bufferABase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer)
+  let binario = ''
+  const bloque = 0x8000
+  for (let i = 0; i < bytes.length; i += bloque) {
+    binario += String.fromCharCode(...bytes.subarray(i, i + bloque))
+  }
+  return btoa(binario)
+}
+
+/**
+ * H-08: incrusta DejaVu Sans (normal y negrita) desde `public/fonts/`.
+ * Devuelve true si se pudo; si falla se usa el fallback ASCII saneado.
+ */
+async function prepararFuentePdf(doc: { addFileToVFS: (n: string, b: string) => void; addFont: (f: string, n: string, s: string) => void }): Promise<boolean> {
+  try {
+    const [normal, bold] = await Promise.all([
+      fetch('/fonts/DejaVuSans.ttf').then((r) => {
+        if (!r.ok) throw new Error('fuente normal no disponible')
+        return r.arrayBuffer()
+      }),
+      fetch('/fonts/DejaVuSans-Bold.ttf').then((r) => {
+        if (!r.ok) throw new Error('fuente negrita no disponible')
+        return r.arrayBuffer()
+      }),
+    ])
+    doc.addFileToVFS('DejaVuSans.ttf', bufferABase64(normal))
+    doc.addFileToVFS('DejaVuSans-Bold.ttf', bufferABase64(bold))
+    doc.addFont('DejaVuSans.ttf', 'DejaVu', 'normal')
+    doc.addFont('DejaVuSans-Bold.ttf', 'DejaVu', 'bold')
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Exporta PDF carta apaisada con BFD + tabla de entradas/salidas por bloque. */
 export async function exportarPDF(
   datos: ProyectoCompleto,
@@ -263,6 +300,9 @@ export async function exportarPDF(
   void _diseno
   const { jsPDF } = await import('jspdf')
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'letter' })
+  const unicode = await prepararFuentePdf(doc)
+  const familia = unicode ? 'DejaVu' : 'helvetica'
+  const textoPdf = (texto: string): string => (unicode ? texto : sanitizarPdf(texto))
   const anchoPagina = doc.internal.pageSize.getWidth()
   const altoPagina = doc.internal.pageSize.getHeight()
   const margen = 10
@@ -270,20 +310,20 @@ export async function exportarPDF(
   const nombre = nombreArchivo(proyecto, 'pdf')
 
   const encabezado = (pagina: number): number => {
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(familia, 'bold')
     doc.setFontSize(12)
-    doc.text(sanitizarPdf(control.titulo), margen, 12)
-    doc.setFont('helvetica', 'normal')
+    doc.text(textoPdf(control.titulo), margen, 12)
+    doc.setFont(familia, 'normal')
     doc.setFontSize(7.5)
     const linea1 = `${control.empresa}${control.planta ? ` · ${control.planta}` : ''} · Año base ${control.anio_base} · Período: ${control.periodo}`
     const linea2 = `Unidad: ${control.unidad} · Versión ${control.version} · Emisión: ${control.fecha} · Responsable: ${control.responsable || '—'}`
-    doc.text(sanitizarPdf(linea1), margen, 17)
-    doc.text(sanitizarPdf(linea2), margen, 21)
+    doc.text(textoPdf(linea1), margen, 17)
+    doc.text(textoPdf(linea2), margen, 21)
     doc.setDrawColor(200)
     doc.line(margen, 24, anchoPagina - margen, 24)
     doc.setFontSize(7)
     doc.setTextColor(90)
-    doc.text(sanitizarPdf(`Control documental RB-BFP-13 · Página ${pagina}`), anchoPagina - margen, altoPagina - 6, {
+    doc.text(textoPdf(`Control documental RB-BFP-13 · Página ${pagina}`), anchoPagina - margen, altoPagina - 6, {
       align: 'right',
     })
     doc.setTextColor(0)
@@ -307,7 +347,7 @@ export async function exportarPDF(
   doc.addImage(imagen, 'JPEG', margen + (anchoMax - anchoImagen) / 2, y, anchoImagen, altoImagen)
   y += altoImagen + 3
   doc.setFontSize(8)
-  doc.text(sanitizarPdf('Caudales en m³/d'), anchoPagina / 2, Math.min(y, altoPagina - 10), {
+  doc.text(textoPdf('Caudales en m³/d'), anchoPagina / 2, Math.min(y, altoPagina - 10), {
     align: 'center',
   })
 
@@ -315,19 +355,21 @@ export async function exportarPDF(
   doc.addPage()
   let pagina = 2
   y = encabezado(pagina)
-  doc.setFont('helvetica', 'bold')
+  doc.setFont(familia, 'bold')
   doc.setFontSize(10)
-  doc.text(sanitizarPdf('Tabla de entradas y salidas por bloque (R-3)'), margen, y)
+  doc.text(textoPdf('Tabla de entradas y salidas por bloque (R-3)'), margen, y)
   y += 4
 
+  const tituloDelta = unicode ? 'Δ m³/d' : 'Delta m³/d'
+  const tituloPct = unicode ? '|Δ%|' : '|Delta %|'
   const columnas = [
     { titulo: 'Codigo - nombre', ancho: 46 },
     { titulo: 'Cat.', ancho: 12 },
     { titulo: 'Entradas (origen - caudal)', ancho: 64 },
     { titulo: 'Salidas (destino - caudal)', ancho: 64 },
     { titulo: 'Totales E / S', ancho: 22 },
-    { titulo: 'Delta m³/d', ancho: 16 },
-    { titulo: '|Delta %|', ancho: 12 },
+    { titulo: tituloDelta, ancho: 16 },
+    { titulo: tituloPct, ancho: 12 },
     { titulo: 'Estado', ancho: 20 },
   ]
   const anchoTabla = columnas.reduce((total, columna) => total + columna.ancho, 0)
@@ -337,17 +379,17 @@ export async function exportarPDF(
   const dibujarCabeceraTabla = (): void => {
     doc.setFillColor(238, 242, 247)
     doc.setDrawColor(190)
-    doc.setFont('helvetica', 'bold')
+    doc.setFont(familia, 'bold')
     doc.setFontSize(7.6)
     let x = margen
     const altoCabecera = 6
     for (const columna of columnas) {
       doc.rect(x, y, columna.ancho, altoCabecera, 'FD')
-      doc.text(sanitizarPdf(columna.titulo), x + 1, y + 4)
+      doc.text(textoPdf(columna.titulo), x + 1, y + 4)
       x += columna.ancho
     }
     y += altoCabecera
-    doc.setFont('helvetica', 'normal')
+    doc.setFont(familia, 'normal')
   }
 
   dibujarCabeceraTabla()
@@ -365,7 +407,7 @@ export async function exportarPDF(
       fila.estado,
     ]
     const textos = celdas.map((texto, indice) =>
-      doc.splitTextToSize(sanitizarPdf(texto), Math.max(4, (columnas[indice]?.ancho ?? 10) - 2)),
+      doc.splitTextToSize(textoPdf(texto), Math.max(4, (columnas[indice]?.ancho ?? 10) - 2)),
     )
     const lineas = Math.max(...textos.map((texto) => texto.length), 1)
     const altoFila = lineas * 3.45 + 2.2
@@ -382,11 +424,11 @@ export async function exportarPDF(
       if (!columna) return
       doc.rect(x, y, columna.ancho, altoFila)
       doc.setFontSize(7.6)
-      if (indice === 7) doc.setFont('helvetica', indice === 7 && fila.estado === 'Incumplido' ? 'bold' : 'normal')
+      if (indice === 7) doc.setFont(familia, indice === 7 && fila.estado === 'Incumplido' ? 'bold' : 'normal')
       celda.forEach((linea: string, lineaIndice: number) => {
         doc.text(linea, x + 1, y + 3.9 + lineaIndice * 3.45)
       })
-      if (indice === 7) doc.setFont('helvetica', 'normal')
+      if (indice === 7) doc.setFont(familia, 'normal')
       x += columna.ancho
     })
     y += altoFila
@@ -399,11 +441,11 @@ export async function exportarPDF(
     y = encabezado(pagina)
   }
   y += 5
-  doc.setFont('helvetica', 'bold')
+  doc.setFont(familia, 'bold')
   doc.setFontSize(8)
   doc.text('Control documental', margen, y)
   y += 4
-  doc.setFont('helvetica', 'normal')
+  doc.setFont(familia, 'normal')
   doc.setFontSize(7)
   doc.text(
     [
@@ -412,7 +454,7 @@ export async function exportarPDF(
       `Anio base: ${control.anio_base} - Periodo: ${control.periodo} - Unidad: ${control.unidad}`,
       `Version: ${control.version} - Emision: ${control.fecha} - Responsable: ${control.responsable || '-'}`,
       'La exhaustividad del checklist es declarativa; el PDF y el formato editable se materializan con la exportacion.',
-    ].map((linea) => sanitizarPdf(linea)),
+    ].map((linea) => textoPdf(linea)),
     margen,
     y,
   )
@@ -423,7 +465,7 @@ export async function exportarPDF(
     doc.setPage(indice)
     doc.setFontSize(6.5)
     doc.setTextColor(110)
-    doc.text(sanitizarPdf(`Página ${indice} de ${total}`), anchoPagina - margen, altoPagina - 3, {
+    doc.text(textoPdf(`Página ${indice} de ${total}`), anchoPagina - margen, altoPagina - 3, {
       align: 'right',
     })
     doc.setTextColor(0)
@@ -472,14 +514,23 @@ export function construirJsonBfd(
   }
 }
 
-/** Exporta el JSON editable `snapflowh2o-bfd-json` v1.0. */
-export function exportarJSON(
+/**
+ * Exporta el JSON editable. Usa `GET /proyectos/:id/exportar` (formato 1.1 con
+ * contadores/histórico) y, si el endpoint no está disponible, degrada al 1.0
+ * construido localmente (documentado en ADR-011 D4 / API-P4 §3.1).
+ */
+export async function exportarJSON(
   datos: ProyectoCompleto,
   verificacion: Verificacion,
   diseno: ParametrosDiseno,
   proyecto: Proyecto,
-): string {
-  const payload = construirJsonBfd(datos, verificacion, diseno, proyecto)
+): Promise<string> {
+  let payload: unknown
+  try {
+    payload = await exportarProyectoJson(proyecto.id)
+  } catch {
+    payload = construirJsonBfd(datos, verificacion, diseno, proyecto)
+  }
   const nombre = nombreArchivo(proyecto, 'json')
   descargarBlob(
     new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),

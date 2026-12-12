@@ -27,7 +27,7 @@
         "archivo": ".tmp\\evidencias-p3\\ejemplo1.pdf",
         "nombre": "Industria_Quimica_Ejemplo_BFD_2026_v1.pdf",
         "paginas": 2,
-        "bytes": 150988
+        "bytes": 445467
       },
       "json": {
         "archivo": ".tmp\\evidencias-p3\\ejemplo1.json",
@@ -63,7 +63,7 @@
         "archivo": ".tmp\\evidencias-p3\\ejemplo2.pdf",
         "nombre": "Maquiladora_de_Autopartes_Ejemplo_BFD_2026_v1.pdf",
         "paginas": 2,
-        "bytes": 159284
+        "bytes": 454645
       },
       "json": {
         "archivo": ".tmp\\evidencias-p3\\ejemplo2.json",
@@ -99,7 +99,7 @@
         "archivo": ".tmp\\evidencias-p3\\ejemplo3.pdf",
         "nombre": "Central_Termoelectrica_Ejemplo_BFD_2026_v1.pdf",
         "paginas": 2,
-        "bytes": 159375
+        "bytes": 456060
       },
       "json": {
         "archivo": ".tmp\\evidencias-p3\\ejemplo3.json",

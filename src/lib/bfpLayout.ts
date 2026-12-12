@@ -30,6 +30,7 @@ import {
   type BloqueBFD,
   type CorrienteBFD,
 } from "./bfpGraph";
+import { PALETA_CATEGORIA } from "./paleta";
 
 // ---------------------------------------------------------------------------
 // Diseño y paleta (contrato API-P2 §1; ADR-009 L2)
@@ -103,22 +104,14 @@ export function disenoEfectivo(parcial?: Partial<ParametrosDiseno>): ParametrosD
   return base;
 }
 
-export interface PaletaCategoria {
-  readonly fill: string;
-  readonly stroke: string;
-}
-
-export const PALETA_CATEGORIA: Readonly<Record<number, PaletaCategoria>> =
-  Object.freeze({
-    1: { fill: "#EEF5FC", stroke: "#0E4E8A" },
-    2: { fill: "#E8F7FB", stroke: "#0F6E7E" },
-    3: { fill: "#EAF8F1", stroke: "#157A58" },
-    4: { fill: "#FFF5E8", stroke: "#8A5300" },
-    5: { fill: "#F3EEFB", stroke: "#5B3F8A" },
-    6: { fill: "#EEF1F4", stroke: "#2E3A46" },
-  });
-
-export const COLOR_BANDA_COLUMNA = "#0E4E8A";
+export type { PaletaCategoria } from "./paleta";
+export {
+  PALETA_CATEGORIA,
+  COLOR_BANDA_COLUMNA,
+  MARCA,
+  INSTITUCIONAL,
+  ACENTOS_INSTITUCIONALES,
+} from "./paleta";
 
 // ---------------------------------------------------------------------------
 // Tipos de salida (contrato API-P2 §2)

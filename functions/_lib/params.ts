@@ -59,3 +59,16 @@ export function idDeCorriente(context: ApiContext): number {
   }
   return id;
 }
+
+/** Id de preset de la ruta `/api/disenos/:id` (entero ≥ 1). */
+export function idDeDiseno(context: ApiContext): number {
+  const texto = parametroDeRuta(context, "id");
+  if (texto === null || !/^\d+$/.test(texto)) {
+    throw new HttpError(404, "no_encontrado", "Preset no encontrado.");
+  }
+  const id = Number(texto);
+  if (!Number.isInteger(id) || id <= 0) {
+    throw new HttpError(404, "no_encontrado", "Preset no encontrado.");
+  }
+  return id;
+}

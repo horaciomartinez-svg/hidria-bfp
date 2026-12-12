@@ -625,3 +625,112 @@ npm run test:e2e       # requiere `npx playwright install chromium` la 1.ª vez
 - **Selección de dependencia:** jsPDF ^4.2.1 la instala dev-frontend (único
   `npm install`); CI usa `npm ci` (warning ERESOLVE wrangler↔vitest existente,
   no bloqueante).
+
+---
+
+# Actualización P4 — cierre final (PWA, paleta, presets, importación)
+
+- **Fecha:** 2026-12-12 · **Estado:** aceptado · **Ámbito:** fase P4 (final)
+- **Contratos:** [`docs/00/API-P4.md`](../API-P4.md) y
+  [`ADR-011`](ADR-011-cierre-p4.md) §D1–§D5
+- Norma: Instructivo SRHDS §3.7/§8.1; no se reabre A-02b, ADR-004 v1.3 ni el
+  checklist/candado P3. P4 no deja deudas declaradas dentro del alcance.
+
+## 27. D1 P4 — presets, exportación 1.1 e importación (`api-p4`)
+
+`tests/d1/api-p4.test.mjs` cubre contra la API real (D1 emulado):
+
+- **Presets** (`/api/disenos`): GET/listado ordenado, POST con `proyecto_id`
+  NULL (2 presets), parámetros inválidos → 400, DELETE solo presets (204/404) y
+  comprobación de que **el diseño de proyecto no se borra** por esa ruta.
+- **Exportación** `GET /api/proyectos/:id/exportar`: `snapflowh2o-bfd-json`
+  **1.1**, control documental, proyecto con versión, bloques/corrientes,
+  diseño guardado, contadores con MAX por prefijo, históricos vivos y
+  verificación completa con checklist/motivos; 404 si no existe.
+- **Importación** `POST /api/proyectos/importar`: 1.1 preserva
+  versión/contadores/histórico y produce un proyecto **nuevo** con dominio
+  idéntico (normalizado sin ids/timestamps); 1.0 reconstruye contadores
+  (MAX por prefijo) e histórico desde los códigos vivos y documenta la
+  degradación; doble import del mismo JSON ⇒ dos proyectos con dominio
+  idéntico; errores (formato, versión, código, caudal, categoría, FK rota,
+  duplicado y JSON malformado) devuelven 400 y **no dejan proyectos
+  parciales**.
+- **Regresión P0–P3**: health, CRUD, `/diseno`, `/verificar` (checklist
+  8/0/2/0) y `/api/disenos` siguen respondiendo; `api-p2` se actualiza al
+  esquema 0004 (`nombre`, `proyecto_id` nullable) sin perder 0003.
+
+## 28. Unit P4 — paleta final y PWA
+
+- `tests/unit/paleta.test.ts`: valores oficiales de marca e institucional,
+  las 6 categorías RB-BFP-17, `bfpLayout` re-exporta la misma paleta (sin
+  copias divergentes) y **contraste WCAG 2.1 ≥4.5:1** (negro sobre relleno de
+  cada categoría, blanco sobre la banda vino y sobre cada borde); se comprueba
+  la fórmula (21:1, 1:1, simetría) y el fondo institucional.
+- `tests/unit/manifest-pwa.test.ts`: manifiesto instalable (name/short_name,
+  `display: standalone`, id/scope/start_url `/`, tema `#611232`, fondo
+  `#F7F4F5`, iconos 192/512 `any`+`maskable` con PNG de tamaño real),
+  `index.html` enlaza manifiesto/tema, `sw.js` v3 (precache shell +
+  `sw-assets.json` + fuentes DejaVu, `skipWaiting`/`claim`, navegación
+  network-first con fallback a `/` y `/api/*` fuera de caché), fuentes con
+  licencia y, si existe el build, `dist/sw-assets.json` con los assets
+  hasheados.
+
+## 29. E2E P4 y evidencias
+
+- `tests/e2e/p4-pwa.spec.ts`: manifiesto/iconos, SW v3 registrado y
+  controlando la página, **offline real** con `context.setOffline(true)`
+  (recarga de `/` y ruta SPA profunda `/nuevo`, `/api/*` no cacheado) y vuelta
+  online. La instalación (prompt) no es automatizable en headless; se
+  comprueban sus criterios y se documenta.
+- `tests/e2e/p4-flujo-completo.spec.ts`: captura (fixture Instructivo) →
+  Personalizar con paleta institucional → diagrama → checklist → declarar 7/9
+  → exportar PNG 2112×1632, PDF con DejaVu incrustada (`DejaVuSans`,
+  `/ToUnicode`, ≥2 páginas) y JSON 1.1 con contadores/histórico/checklist;
+  persistencia del diseño tras recargar.
+- `tests/e2e/p4-importar-presets.spec.ts`: importación JSON 1.1 por la UI
+  (crea proyecto nuevo, abre su diagrama, re-exportable) + error claro con
+  archivo ajeno; presets: crear en Personalizar con acento vino, aplicar y
+  guardar, usarlo como **diseño inicial** en el alta y comprobar persistencia,
+  eliminar y desaparecer del listado.
+- `scripts/evidencias-p4.mjs`: los 3 fixtures con paleta/fuente finales
+  (PNG/PDF/JSON), capturas Balance/Checklist, PWA online y **offline**, preset
+  aplicado, importación y **H-07** (`candado-checklist-only.png` bloqueado);
+  `resumen.json`. La validación fina de PDF usa `scripts/validar-pdf-p4.py`
+  (pypdf): DejaVu incrustada, Δ/acentos reales, un solo control/pie en página
+  1, tabla/control/numeración y ≤3 MB. Las muestras P3 se regeneran porque el
+  PDF/paleta cambia (el supervisor las copia a `reports/evidencias/P3-*` y
+  `P4-*`).
+- Los selectores P0–P3 se actualizan en el mismo ciclo: P1 manual declara
+  `frontera_sistema` (candado H-01) y los E2E P4 usan `exact: true` donde la
+  UI añade botones con texto solapado («Guardar diseño» vs «Guardar diseño
+  actual como preset»).
+
+## 30. Criterios de aceptación P4
+
+1. `npm run test:unit` en verde incluyendo `paleta` y `manifest-pwa`.
+2. `npm run test:d1` en verde incluyendo `api-p4` y sin romper P0–P3.
+3. `npm run test:e2e` en verde incluyendo PWA/offline, flujo completo e
+   importación/presets.
+4. `node scripts/evidencias-p4.mjs` genera `.tmp/evidencias-p4/` con 3
+   PNG/PDF/JSON, capturas PWA/offline/presets/importación/H-07 y `resumen.json`;
+   `python scripts/validar-pdf-p4.py` valida los 3 PDF con pypdf.
+5. Sin migraciones distintas de 0004; sin secretos; CI 4/4; producción
+   `https://hidria-bfp.pages.dev` con smoke de `/` y `/api/health`.
+
+## 31. Riesgos P4 añadidos
+
+- **Offline real en CI:** depende de que el build incluya `sw-assets.json` y de
+  que Playwright soporte `context.setOffline`; el E2E limpia el estado del SW
+  por contexto y falla con mensaje claro si el shell no carga sin red.
+- **PDF Unicode:** con DejaVu incrustada el texto va codificado; la validación
+  robusta es pypdf (`Δ`/acentos, `/FontFile2`), no el buffer latino. El
+  fallback ASCII solo se usa si la fuente no carga y queda documentado.
+- **Presets/importación:** son datos de terceros; el Worker valida todo y no
+  ejecuta nada del JSON. La UI de presets depende del DOM (`presets-empresa`,
+  `preset-inicial`); el script/test falla con mensaje claro si cambia.
+- **Doble import / idempotencia:** se compara el dominio normalizado (sin ids
+  ni timestamps); cualquier campo nuevo debe añadirse a esa normalización para
+  no dar falsos positivos/negativos.
+- **Concurrencia local en Windows:** igual que en fases anteriores, dos
+  `page dev`/E2E a la vez pueden provocar races de D1 local; ejecutar en serie
+  con estado limpio (el supervisor integra así).

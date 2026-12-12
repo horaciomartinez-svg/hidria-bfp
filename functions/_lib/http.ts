@@ -89,13 +89,34 @@ export function respuestaDeError(error: unknown): Response {
   return errorInterno();
 }
 
-/** Lee el cuerpo de la petición y exige un objeto JSON (no array, no vacío). */
-export async function leerCuerpoJson(request: Request): Promise<Record<string, unknown>> {
+/** Respuesta `204` sin cuerpo (p. ej. DELETE de un preset). */
+export function sinContenido(): Response {
+  return new Response(null, {
+    status: 204,
+    headers: { "cache-control": "no-store" },
+  });
+}
+
+/**
+ * Lee el cuerpo de la petición y exige un objeto JSON (no array, no vacío).
+ * Si se indica `maxBytes`, rechaza cuerpos mayores (p. ej. importación ≤ 2 MB).
+ */
+export async function leerCuerpoJson(
+  request: Request,
+  maxBytes?: number,
+): Promise<Record<string, unknown>> {
   let texto: string;
   try {
     texto = await request.text();
   } catch {
     throw new HttpError(400, "datos_invalidos", "No se pudo leer el cuerpo de la petición.");
+  }
+  if (maxBytes !== undefined && texto.length > maxBytes) {
+    throw new HttpError(
+      400,
+      "datos_invalidos",
+      `El cuerpo supera el tamaño máximo permitido (${Math.floor(maxBytes / 1024)} KiB).`,
+    );
   }
   if (texto.trim() === "") {
     throw new HttpError(400, "datos_invalidos", "El cuerpo JSON es obligatorio.");

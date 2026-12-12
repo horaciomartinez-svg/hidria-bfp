@@ -420,3 +420,73 @@ export async function guardarDiseno(
     body: JSON.stringify(diseno),
   })
 }
+
+// ---------------------------------------------------------------------------
+// P4: presets de empresa, exportación 1.1 e importación JSON (API-P4 §2–§3)
+// ---------------------------------------------------------------------------
+
+export interface DisenoPreset {
+  id: number
+  nombre: string
+  parametros: ParametrosDiseno
+  created_at: string
+  updated_at: string
+}
+
+export async function listarDisenos(): Promise<DisenoPreset[]> {
+  const datos = await peticion<{ disenos: DisenoPreset[] }>('/disenos')
+  return datos.disenos
+}
+
+export async function crearDisenoPreset(
+  nombre: string,
+  parametros: ParametrosDiseno,
+): Promise<DisenoPreset> {
+  const datos = await peticion<{ diseno: DisenoPreset }>('/disenos', {
+    method: 'POST',
+    body: JSON.stringify({ nombre, parametros }),
+  })
+  return datos.diseno
+}
+
+export async function eliminarDisenoPreset(id: number): Promise<void> {
+  await peticion<unknown>(`/disenos/${id}`, { method: 'DELETE' })
+}
+
+/** Documento JSON exportable 1.1 (`GET /proyectos/:id/exportar`). */
+export interface DocumentoExportadoP4 {
+  meta: {
+    formato: string
+    version_formato: string
+    generado_en: string
+    control_documental: Record<string, unknown>
+  }
+  proyecto: Proyecto
+  diseno: ParametrosDiseno
+  bloques: Bloque[]
+  corrientes: Corriente[]
+  contadores?: { prefijo: string; ultimo_consecutivo: number }[]
+  codigos_historicos?: { codigo: string; creado_en: string }[]
+  verificacion?: Verificacion
+}
+
+export async function exportarProyectoJson(proyectoId: number): Promise<DocumentoExportadoP4> {
+  return peticion<DocumentoExportadoP4>(`/proyectos/${proyectoId}/exportar`)
+}
+
+export interface ResultadoImportacion {
+  proyecto: Proyecto
+  bloques: Bloque[]
+  corrientes: Corriente[]
+  diseno: ParametrosDiseno | null
+  contadores?: { prefijo: string; ultimo_consecutivo: number }[]
+  codigos_historicos?: { codigo: string; creado_en: string }[]
+}
+
+/** Importa un JSON exportado 1.0/1.1; crea siempre un proyecto nuevo (API-P4 §3.2). */
+export async function importarProyecto(documento: unknown): Promise<ResultadoImportacion> {
+  return peticion<ResultadoImportacion>('/proyectos/importar', {
+    method: 'POST',
+    body: JSON.stringify(documento),
+  })
+}

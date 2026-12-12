@@ -144,11 +144,28 @@ export interface ParametrosDiseno {
   readonly tamano_texto: "auto";
 }
 
-/** Fila de `bfp_disenos`: parámetros como JSON validado por el Worker. */
+/** Fila de `bfp_disenos` (0004): preset si `proyecto_id` es NULL. */
 export interface DisenoRow {
   readonly id: number;
-  readonly proyecto_id: number;
+  /** NULL = preset reutilizable por empresa; no NULL = diseño del proyecto. */
+  readonly proyecto_id: number | null;
+  readonly nombre: string;
   readonly parametros: string;
   readonly created_at: string;
   readonly updated_at: string;
+}
+
+/** Preset reutilizable: fila de `bfp_disenos` con `proyecto_id` NULL. */
+export type PresetRow = DisenoRow;
+
+/** Fila de `bfp_contadores_codigo` (migración 0002). */
+export interface ContadorRow {
+  readonly prefijo: string;
+  readonly ultimo_consecutivo: number;
+}
+
+/** Fila de `bfp_codigos_historicos` (migración 0002). */
+export interface CodigoHistoricoRow {
+  readonly codigo: string;
+  readonly creado_en: string;
 }

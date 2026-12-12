@@ -307,22 +307,28 @@ async function principal() {
     const paginas = (pdfTexto.match(/\/Type\s*\/Page(?!s)/g) ?? []).length;
     if (!pdfTexto.startsWith('%PDF')) throw new Error(`PDF de ${definicion.id} sin cabecera %PDF`);
     if (paginas < 2) throw new Error(`PDF de ${definicion.id} con ${paginas} página(s); se esperaban ≥2`);
-    if (!pdfTexto.includes('Control documental')) {
-      throw new Error(`PDF de ${definicion.id} sin control documental RB-BFP-13`);
-    }
-    if (!pdfTexto.includes('Tabla de entradas y salidas por bloque')) {
-      throw new Error(`PDF de ${definicion.id} sin tabla R-3 de entradas/salidas`);
-    }
-    if (!pdfTexto.includes('Delta m³/d') || !pdfTexto.includes('|Delta %|')) {
-      throw new Error(`PDF de ${definicion.id} sin encabezados «Delta m³/d» / «|Delta %|» (H-02)`);
+    // H-02 con texto Latin-1 saneado; desde P4/H-08 el PDF incrusta DejaVu y
+    // el texto va codificado (la validación fina la hace `validar-pdf-p3.py`).
+    const pdfUnicode = pdfTexto.includes('DejaVuSans');
+    if (!pdfUnicode) {
+      if (!pdfTexto.includes('Control documental')) {
+        throw new Error(`PDF de ${definicion.id} sin control documental RB-BFP-13`);
+      }
+      if (!pdfTexto.includes('Tabla de entradas y salidas por bloque')) {
+        throw new Error(`PDF de ${definicion.id} sin tabla R-3 de entradas/salidas`);
+      }
+      if (!pdfTexto.includes('Delta m³/d') || !pdfTexto.includes('|Delta %|')) {
+        throw new Error(`PDF de ${definicion.id} sin encabezados «Delta m³/d» / «|Delta %|» (H-02)`);
+      }
     }
 
-    // Validaciones JSON editable.
+    // Validaciones JSON editable. P3 generó 1.0; desde P4 el endpoint
+    // `/exportar` produce 1.1 (retrocompatible) y este script acepta ambos.
     const json = JSON.parse(readFileSync(archivoJson, 'utf8'));
     if (json.meta?.formato !== 'snapflowh2o-bfd-json') {
       throw new Error(`JSON de ${definicion.id} sin meta.formato esperado`);
     }
-    if (json.meta?.version_formato !== '1.0') {
+    if (!['1.0', '1.1'].includes(json.meta?.version_formato)) {
       throw new Error(`JSON de ${definicion.id} con version_formato inesperada`);
     }
     if (!json.meta?.control_documental?.responsable) {

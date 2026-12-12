@@ -77,7 +77,7 @@ function putDiseno(proyectoId, cuerpo) {
 }
 
 describe('API-P2 · migración 0003 (esquema D1 de bfp_disenos)', () => {
-  test('aplica 0003 y crea bfp_disenos con proyecto_id, parametros JSON y timestamps', () => {
+  test('aplica 0003 y 0004: bfp_disenos con nombre, proyecto_id nullable, parametros JSON y timestamps', () => {
     assert.ok(
       ARCHIVO_ESQUEMA,
       'Falta BFP_TEST_SCHEMA_FILE; ejecuta con "npm run test:d1" para volcar el esquema D1.',
@@ -87,11 +87,27 @@ describe('API-P2 · migración 0003 (esquema D1 de bfp_disenos)', () => {
       esquema.migraciones.some((nombre) => nombre.startsWith('0003')),
       `falta la migración 0003 (${esquema.migraciones.join(', ')})`,
     );
+    // P4 (migración 0004) reconstruye bfp_disenos para presets: 0003 sigue aplicada.
+    assert.ok(
+      esquema.migraciones.some((nombre) => nombre.startsWith('0004')),
+      `falta la migración 0004 (${esquema.migraciones.join(', ')})`,
+    );
     assert.ok(esquema.tablas.includes('bfp_disenos'), 'falta la tabla bfp_disenos');
     const nombres = (esquema.columnas_disenos ?? []).map((campo) => campo.name).sort();
-    assert.deepEqual(nombres, ['created_at', 'id', 'parametros', 'proyecto_id', 'updated_at']);
+    assert.deepEqual(nombres, [
+      'created_at',
+      'id',
+      'nombre',
+      'parametros',
+      'proyecto_id',
+      'updated_at',
+    ]);
     const parametros = (esquema.columnas_disenos ?? []).find((campo) => campo.name === 'parametros');
     assert.equal(parametros?.type, 'TEXT');
+    const proyectoId = (esquema.columnas_disenos ?? []).find((campo) => campo.name === 'proyecto_id');
+    assert.equal(proyectoId?.notnull, 0, 'proyecto_id debe ser NULL para los presets (0004)');
+    const nombre = (esquema.columnas_disenos ?? []).find((campo) => campo.name === 'nombre');
+    assert.equal(nombre?.notnull, 1, 'nombre es obligatorio (default para diseños de proyecto)');
   });
 });
 

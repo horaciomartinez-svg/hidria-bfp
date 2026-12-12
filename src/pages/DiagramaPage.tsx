@@ -175,7 +175,11 @@ export default function DiagramaPage() {
 
   const motivos: string[] = []
   for (const motivo of motivosApi) {
-    if (motivo.mensaje.trim()) motivos.push(motivo.mensaje)
+    if (!motivo.mensaje.trim()) continue
+    // H-06: si la UI ya detalla el/los puntos en falla, se omite el motivo
+    // genérico `checklist_falla` de la API para no mostrar viñetas casi iguales.
+    if (fallasChecklist.length > 0 && motivo.codigo === 'checklist_falla') continue
+    motivos.push(motivo.mensaje)
   }
   if (fallasChecklist.length > 0) {
     motivos.push(
@@ -201,6 +205,15 @@ export default function DiagramaPage() {
   if (errorVerificacion) {
     motivos.push(`No se pudo cargar la verificación: ${errorVerificacion}`)
   }
+  // H-06: un solo aviso por causa (dedupe API + UI por texto normalizado).
+  const motivosUnicos = [
+    ...new Map(
+      motivos
+        .map((motivo) => motivo.trim())
+        .filter(Boolean)
+        .map((motivo) => [motivo.toLowerCase().replace(/\s+/g, ' '), motivo] as const),
+    ).values(),
+  ]
 
   const manejarDeclaracion = (clave: string, revisado: boolean): void => {
     setDeclaraciones((previas) => ({ ...previas, [clave]: revisado }))
@@ -222,7 +235,7 @@ export default function DiagramaPage() {
       else if (formato === 'pdf') {
         nombre = await exportarPDF(datos, verificacion, svgDelDiagrama(), proyecto, diseno)
       } else {
-        nombre = exportarJSON(datos, verificacion, diseno, proyecto)
+        nombre = await exportarJSON(datos, verificacion, diseno, proyecto)
       }
       setMensajeExportacion({
         tono: 'exito',
@@ -448,7 +461,7 @@ export default function DiagramaPage() {
           <div className="mt-4" data-testid="candado-exportacion">
             <Aviso tono="advertencia" titulo="Exportación bloqueada (RB-BFP-15)">
               <ul className="list-disc space-y-1 pl-4">
-                {motivos.map((motivo) => (
+                {motivosUnicos.map((motivo) => (
                   <li key={motivo}>{motivo}</li>
                 ))}
               </ul>

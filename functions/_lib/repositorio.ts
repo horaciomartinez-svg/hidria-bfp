@@ -11,12 +11,15 @@
 
 import type {
   BloqueRow,
+  CodigoHistoricoRow,
+  ContadorRow,
   Corriente,
   CorrienteRow,
   D1Database,
   D1PreparedStatement,
   DisenoRow,
   ParametrosDiseno,
+  PresetRow,
   ProyectoRow,
 } from "./types";
 import { consultarFila, consultarFilas, ejecutar, idInsertado } from "./db";
@@ -43,7 +46,7 @@ const COLUMNAS_CORRIENTE =
   "fuente_dato, estado_fisico";
 
 const COLUMNAS_DISENO =
-  "id, proyecto_id, parametros, created_at, updated_at";
+  "id, proyecto_id, nombre, parametros, created_at, updated_at";
 
 // ---------------------------------------------------------------------------
 // Proyectos
@@ -550,8 +553,11 @@ export async function eliminarCorriente(
 }
 
 // ---------------------------------------------------------------------------
-// Diseño personalizado (P2 · bfp_disenos, migración 0003)
+// Diseño personalizado (P2/P4 · bfp_disenos, migraciones 0003/0004)
 // ---------------------------------------------------------------------------
+
+/** Nombre por defecto de los diseños ligados a un proyecto (migración 0004). */
+export const NOMBRE_DISENO_PROYECTO = "Diseño del proyecto";
 
 /** Diseño guardado del proyecto, o `null` si aún no se ha personalizado. */
 export async function obtenerDiseno(
@@ -565,10 +571,23 @@ export async function obtenerDiseno(
   );
 }
 
+/** Fila de diseño por id (de proyecto o preset). */
+export async function obtenerDisenoPorId(
+  db: D1Database,
+  id: number,
+): Promise<DisenoRow | null> {
+  return consultarFila<DisenoRow>(
+    db,
+    `SELECT ${COLUMNAS_DISENO} FROM bfp_disenos WHERE id = ?`,
+    id,
+  );
+}
+
 /**
  * Upsert del diseño por proyecto (un diseño por proyecto, UNIQUE(proyecto_id)):
  * INSERT o UPDATE de `parametros` y `updated_at`. Los parámetros llegan ya
- * validados y se serializan como JSON.
+ * validados y se serializan como JSON. El nombre del diseño de proyecto es el
+ * valor por defecto de la migración 0004.
  */
 export async function guardarDiseno(
   db: D1Database,
@@ -578,12 +597,13 @@ export async function guardarDiseno(
   const parametrosJson = JSON.stringify(parametros);
   await ejecutar(
     db,
-    `INSERT INTO bfp_disenos (proyecto_id, parametros)
-     VALUES (?, ?)
+    `INSERT INTO bfp_disenos (proyecto_id, nombre, parametros)
+     VALUES (?, ?, ?)
      ON CONFLICT(proyecto_id) DO UPDATE SET
        parametros = excluded.parametros,
        updated_at = datetime('now')`,
     proyectoId,
+    NOMBRE_DISENO_PROYECTO,
     parametrosJson,
   );
 
@@ -592,4 +612,87 @@ export async function guardarDiseno(
     throw new HttpError(500, "error_interno", "No se pudo leer el diseño guardado.");
   }
   return fila;
+}
+
+// ---------------------------------------------------------------------------
+// Presets de diseño (P4 · API-P4 §2: bfp_disenos con proyecto_id NULL)
+// ---------------------------------------------------------------------------
+
+/** Lista los presets reutilizables (`proyecto_id IS NULL`) en orden `id`. */
+export async function listarPresets(db: D1Database): Promise<PresetRow[]> {
+  return consultarFilas<PresetRow>(
+    db,
+    `SELECT ${COLUMNAS_DISENO} FROM bfp_disenos
+      WHERE proyecto_id IS NULL
+      ORDER BY id ASC`,
+  );
+}
+
+/** Crea un preset global (sin proyecto). */
+export async function crearPreset(
+  db: D1Database,
+  nombre: string,
+  parametros: ParametrosDiseno,
+): Promise<PresetRow> {
+  const resultado = await ejecutar(
+    db,
+    `INSERT INTO bfp_disenos (proyecto_id, nombre, parametros)
+     VALUES (NULL, ?, ?)`,
+    nombre,
+    JSON.stringify(parametros),
+  );
+  const id = idInsertado(resultado);
+  const preset = await obtenerDisenoPorId(db, id);
+  if (preset === null) {
+    throw new HttpError(500, "error_interno", "No se pudo leer el preset creado.");
+  }
+  return preset;
+}
+
+/**
+ * Borra un preset (`proyecto_id IS NULL`). Devuelve `false` si no existe o si
+ * el id corresponde a un diseño de proyecto (no se borran por esta ruta).
+ */
+export async function eliminarPreset(
+  db: D1Database,
+  id: number,
+): Promise<boolean> {
+  const resultado = await ejecutar(
+    db,
+    "DELETE FROM bfp_disenos WHERE id = ? AND proyecto_id IS NULL",
+    id,
+  );
+  return (resultado.meta?.changes ?? 0) > 0;
+}
+
+// ---------------------------------------------------------------------------
+// Contadores e histórico de códigos (exportación/importación 1.1)
+// ---------------------------------------------------------------------------
+
+/** Contadores persistentes del proyecto, ordenados por prefijo. */
+export async function listarContadores(
+  db: D1Database,
+  proyectoId: number,
+): Promise<ContadorRow[]> {
+  return consultarFilas<ContadorRow>(
+    db,
+    `SELECT prefijo, ultimo_consecutivo FROM bfp_contadores_codigo
+      WHERE proyecto_id = ?
+      ORDER BY prefijo ASC`,
+    proyectoId,
+  );
+}
+
+/** Códigos históricos del proyecto (todo código asignado, vivo o borrado). */
+export async function listarCodigosHistoricos(
+  db: D1Database,
+  proyectoId: number,
+): Promise<CodigoHistoricoRow[]> {
+  return consultarFilas<CodigoHistoricoRow>(
+    db,
+    `SELECT codigo, creado_en FROM bfp_codigos_historicos
+      WHERE proyecto_id = ?
+      ORDER BY codigo ASC`,
+    proyectoId,
+  );
 }
