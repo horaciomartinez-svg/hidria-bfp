@@ -307,7 +307,7 @@ export function BlocksTable({ proyectoId, bloques, onRefrescar }: Props) {
               <Campo
                 id="nuevo-bloque-justificacion"
                 etiqueta="Justificación del balance (opcional)"
-                ayuda="Solo se usa si el balance del bloque tiene una diferencia mayor a 0% y menor a 5% (RB-BFP-6)."
+                ayuda="Solo se usa cuando 0 < |Δ%| < 5 en el balance del bloque (RB-BFP-6)."
               >
                 <input
                   id="nuevo-bloque-justificacion"
@@ -414,7 +414,7 @@ export function BlocksTable({ proyectoId, bloques, onRefrescar }: Props) {
                           </span>
                         ) : (
                           <span className="text-xs text-slate-400">
-                            — (solo si |Δ%| &lt; 5)
+                            — (solo si 0 &lt; |Δ%| &lt; 5)
                           </span>
                         )}
                       </td>
@@ -496,7 +496,7 @@ export function BlocksTable({ proyectoId, bloques, onRefrescar }: Props) {
                                 <Campo
                                   id={`editar-justificacion-${bloqueEnEdicion.codigo}`}
                                   etiqueta="Justificación del balance (opcional)"
-                                  ayuda="Obligatoria si el balance del bloque difiere menos de 5% (RB-BFP-6)."
+                                  ayuda="Obligatoria cuando 0 < |Δ%| < 5 en el balance del bloque (RB-BFP-6)."
                                 >
                                   <textarea
                                     id={`editar-justificacion-${bloqueEnEdicion.codigo}`}

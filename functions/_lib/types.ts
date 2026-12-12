@@ -114,3 +114,41 @@ export interface CorrienteRow {
 export interface Corriente extends Omit<CorrienteRow, "es_estimado"> {
   readonly es_estimado: boolean;
 }
+
+// ---------------------------------------------------------------------------
+// Diseño personalizado (P2 · migración 0003, ADR-009 L3 / API-P2 §1)
+// ---------------------------------------------------------------------------
+
+/** Estilo del cuadro de bloque personalizable. */
+export type EstiloCuadro = "recto" | "redondeado" | "sombra";
+
+/** Fuentes ofrecidas por la pantalla de personalización. */
+export type FuenteDiseno =
+  | "Arial"
+  | "Helvetica"
+  | "Calibri"
+  | "Times New Roman"
+  | "Georgia"
+  | "Liberation Sans";
+
+/**
+ * Parámetros de presentación personalizables del BFD (DA-BFP-10).
+ * La paleta por categoría NO es personalizable (RB-BFP-17).
+ */
+export interface ParametrosDiseno {
+  readonly color_linea: string;
+  readonly estilo_cuadro: EstiloCuadro;
+  readonly fuente: FuenteDiseno;
+  readonly color_fuente: string;
+  /** v1.0: solo "auto" (RB-BFP-19 / DA-BFP-11). */
+  readonly tamano_texto: "auto";
+}
+
+/** Fila de `bfp_disenos`: parámetros como JSON validado por el Worker. */
+export interface DisenoRow {
+  readonly id: number;
+  readonly proyecto_id: number;
+  readonly parametros: string;
+  readonly created_at: string;
+  readonly updated_at: string;
+}

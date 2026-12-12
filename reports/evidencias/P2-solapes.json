@@ -1,0 +1,50 @@
+[
+  {
+    "id": "ejemplo1-quimica",
+    "solapes": {
+      "etiqueta_bloque": 0,
+      "etiqueta_etiqueta": 0,
+      "etiqueta_banda": 0,
+      "fuera_lienzo": 0
+    },
+    "detalle": {
+      "etiquetas": 19,
+      "etiquetaVsBloque": [],
+      "etiquetaVsEtiqueta": [],
+      "etiquetaVsBanda": [],
+      "fueraLienzo": []
+    }
+  },
+  {
+    "id": "ejemplo2-maquiladora",
+    "solapes": {
+      "etiqueta_bloque": 0,
+      "etiqueta_etiqueta": 0,
+      "etiqueta_banda": 0,
+      "fuera_lienzo": 0
+    },
+    "detalle": {
+      "etiquetas": 21,
+      "etiquetaVsBloque": [],
+      "etiquetaVsEtiqueta": [],
+      "etiquetaVsBanda": [],
+      "fueraLienzo": []
+    }
+  },
+  {
+    "id": "ejemplo3-central",
+    "solapes": {
+      "etiqueta_bloque": 0,
+      "etiqueta_etiqueta": 0,
+      "etiqueta_banda": 0,
+      "fuera_lienzo": 0
+    },
+    "detalle": {
+      "etiquetas": 18,
+      "etiquetaVsBloque": [],
+      "etiquetaVsEtiqueta": [],
+      "etiquetaVsBanda": [],
+      "fueraLienzo": []
+    }
+  }
+]

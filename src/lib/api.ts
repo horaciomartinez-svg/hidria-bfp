@@ -1,6 +1,7 @@
 import type { UnidadCaudal } from './bfpUnits'
+import type { ParametrosDiseno } from './bfpLayout'
 
-/** Contrato vinculante: docs/00/API-P1.md (extiende docs/00/API-P0.md). */
+/** Contrato vinculante: docs/00/API-P2.md (extiende API-P1/API-P0). */
 
 export interface Proyecto {
   id: number
@@ -359,4 +360,34 @@ export async function eliminarCorriente(
 
 export async function verificarBFD(proyectoId: number): Promise<Verificacion> {
   return peticion<Verificacion>(`/proyectos/${proyectoId}/verificar`, { method: 'POST' })
+}
+
+// ---------------------------------------------------------------------------
+// Diseño personalizado (P2 / DA-BFP-10, contrato API-P2 §1)
+// ---------------------------------------------------------------------------
+
+export interface DisenoRespuesta {
+  diseno: ParametrosDiseno
+  /** false si el proyecto aún no tiene diseño guardado (se devuelven defaults). */
+  guardado: boolean
+}
+
+export interface DisenoGuardadoRespuesta {
+  diseno: ParametrosDiseno
+  guardado: true
+  actualizado_en: string
+}
+
+export async function obtenerDiseno(proyectoId: number): Promise<DisenoRespuesta> {
+  return peticion<DisenoRespuesta>(`/proyectos/${proyectoId}/diseno`)
+}
+
+export async function guardarDiseno(
+  proyectoId: number,
+  diseno: ParametrosDiseno,
+): Promise<DisenoGuardadoRespuesta> {
+  return peticion<DisenoGuardadoRespuesta>(`/proyectos/${proyectoId}/diseno`, {
+    method: 'PUT',
+    body: JSON.stringify(diseno),
+  })
 }

@@ -338,3 +338,111 @@ npm run test:e2e       # requiere `npx playwright install chromium` la 1.ª vez
   ratificado 2026-12-12; los tests cubren el caso simétrico con global cerrado.
 - **`-00`:** los códigos válidos son `01–99`; el explícito `PREFIJO-00` se
   prueba como 400 y `/verificar` lo marcaría RB-BFP-2 si estuviera persistido.
+
+---
+
+# Actualización P2 — motor de dibujo, personalización y evidencia visual
+
+- **Fecha:** 2026-12-12 · **Estado:** aceptado · **Ámbito:** fase P2
+- **Contrato:** [`docs/00/API-P2.md`](../API-P2.md) · **ADR:** ADR-009
+- La estrategia se mantiene: node:test para API/D1, Vitest para módulos puros,
+  Playwright para navegador, D1 emulada por wrangler con `--persist-to` limpio.
+
+## 13. `bfpLayout.ts` — pruebas unitarias de geometría (Vitest)
+
+- Se prueba el módulo **puro** directamente (sin DOM ni Worker) con los tres
+  fixtures del Instructivo convertidos a entidades de `src/lib/api.ts`
+  (`tests/unit/bfpLayout.test.ts`). El contrato API-P2 §2 es la referencia.
+- Cobertura: lienzo 1056×816; encabezado documental RB-BFP-13 y pie «Caudales
+  en m³/d» (aunque la unidad de captura sea otra, R-1); seis columnas fijas y
+  etiquetas 1·Captación…6·Evacuación; bloques en su columna, ordenados por
+  código, dentro del lienzo y sin solapamientos; rutas ortogonales (cada
+  segmento horizontal o vertical); entrada externa desde la izquierda al borde
+  izquierdo del destino; salida de bloque por borde derecho→izquierdo; salida
+  del sistema al borde derecho (con ~12 px para el marcador de flecha dentro
+  del margen de 24); pérdidas hacia arriba; retiros hacia abajo; recirculación
+  `dashed` (caso sintético, porque los ejemplos del Instructivo no traen
+  recirculación) y resto sin dashed; etiquetas con caudal «m³/d» y rótulos R-7;
+  EVA en la columna 6; `fontSize ≥ 9`; determinismo (misma entrada → mismo
+  `LayoutBFD`); personalización (color de línea, `rx`/sombra, fuente y color de
+  fuente) y defaults exactos (negro/recto/Arial/negro/auto); la información
+  obligatoria se conserva con cualquier diseño (RB-BFP-17).
+- Se evita duplicar la lógica de layout en los tests: se comprueban invariantes
+  geométricas y de contrato, no posiciones mágicas (salvo las anclas exigidas:
+  bordes de bloque/lienzo y direcciones).
+- **Desviación declarada:** el contrato dice «hasta el borde derecho del
+  lienzo»; la implementación termina en `1056−12` para que quepa la punta de
+  flecha (dentro del margen de 24). El test acepta `[1044, 1056]` y verifica
+  que el último segmento es horizontal.
+
+## 14. API `/diseno` y migración 0003 (node:test)
+
+- `tests/d1/api-p2.test.mjs`: GET defaults (`guardado:false` y parámetros
+  neutros exactos); PUT válido (`guardado:true`, `actualizado_en`, parámetros
+  devueltos); GET tras PUT; upsert que reemplaza el diseño; aislamiento por
+  proyecto; 400 por hex inválido (línea y fuente), estilo/fuente/tamaño fuera
+  de catálogo, campo extra, cuerpo incompleto y JSON malformado; 404 de
+  proyecto inexistente (GET y PUT); 405 con `Allow` para POST/DELETE/PATCH.
+- La evidencia de la migración 0003 se obtiene del mismo volcado de esquema D1
+  que P1 (`scripts/test-d1.mjs` → `BFP_TEST_SCHEMA_FILE`), ampliado con
+  `pragma_table_info('bfp_disenos')`: el test comprueba que 0003 está aplicada
+  y que la tabla tiene `id`, `proyecto_id`, `parametros`, `created_at`,
+  `updated_at`. El runner sigue hablando solo HTTP contra la API.
+- El JSON malformado se envía con `rawBody` (el cliente de tests no serializa).
+
+## 15. E2E captura → personalizar → dibujo (Playwright)
+
+- `tests/e2e/p2-dibujo.spec.ts`: carga el fixture completo de química por API
+  (800 m³/d, 10 bloques), navega de `/editar/:id/corrientes` a
+  `/personalizar/:id`, cambia color de línea (`#1FA97A`), estilo redondeado y
+  fuente Georgia comprobando que la vista previa cambia; guarda; abre
+  `/diagrama/:id` y verifica el SVG (`[data-testid="bfd-svg"]`), 10 bloques con
+  `[data-codigo]`, etiquetas de caudal m³/d y externas, EVA al final y el
+  diseño aplicado (color/fuente); recarga y comprueba que persiste (PUT).
+- Se añade un proyecto sintético con `recirculacion` para verificar el trazo
+  discontinuo (`[data-tipo-corriente="recirculacion"]` con `stroke-dasharray`),
+  porque los fixtures del Instructivo no incluyen recirculación.
+- Los cambios de UI de P2 (nuevo paso Personalizar/Diagrama, badge, enlaces)
+  exigen actualizar selectores de P1 **en el mismo PR**; se revisan
+  `tests/e2e/smoke.spec.ts` y `tests/e2e/p1-captura.spec.ts`.
+
+## 16. Evidencia visual de los 3 ejemplos (`scripts/evidencias-p2.mjs`)
+
+- Script local (no CI, no commitea): levanta `wrangler pages dev dist` con D1
+  local migrada, carga los 3 fixtures por API, abre `/diagrama/:id` con el
+  diseño por defecto y guarda en `.tmp/evidencias-p2/`:
+  - `ejemploN.svg` — `outerHTML` del SVG generado, y
+  - `ejemploN.png` — screenshot del elemento `[data-testid="bfd-svg"]` con
+    1056×816 CSS y `deviceScaleFactor: 2` → **2112×1632 px**, verificados
+    leyendo la cabecera IHDR del PNG (sin dependencias de imagen).
+- El script fuerza el tamaño CSS del SVG a 1056×816 antes de capturar (el
+  componente es responsive) y comprueba que el SVG contiene al menos un
+  `data-codigo` por bloque y rótulos «m³/d».
+- Los archivos los copia el supervisor a `reports/evidencias/`; el revisor los
+  coteja con las Figuras 2–4 del Instructivo (ADR-009 §L6) y el dictamen P2.
+
+## 17. Criterios de aceptación P2
+
+1. `npm run test:unit` en verde incluyendo `bfpLayout` (27 pruebas nuevas).
+2. `npm run test:d1` en verde incluyendo `api-p2` (migración 0003, `/diseno`).
+3. `npm run test:e2e` en verde incluyendo el flujo captura→personalizar→dibujo
+   y el smoke/P1 ajustados.
+4. `node scripts/evidencias-p2.mjs` genera 3 SVG + 3 PNG 2112×1632.
+5. Sin P3/R2 adelantados; sin secretos; CI 4/4 (mismos jobs).
+
+## 18. Riesgos P2 añadidos
+
+- **Selectores de UI:** P2 modifica el flujo de pasos y añade pantallas; los
+  E2E de P1 dependen de labels/rutas. Mitigación: actualizarlos en el mismo PR
+  y mantener `data-*` estables (`data-testid`, `data-codigo`,
+  `data-tipo-corriente`).
+- **Captura de evidencia:** el SVG responsive debe forzarse a 1056×816 CSS
+  antes del screenshot; si la UI cambia el `data-testid` o el contenedor, el
+  script falla con mensaje claro (no genera evidencia silenciosa incorrecta).
+- **Densidad de etiquetas:** con 21 corrientes (Ejemplo 2) el layout puede
+  reducir el texto; los tests exigen ≥9 px pero la legibilidad fina la valida
+  el revisor sobre el PNG.
+- **Migración 0003:** si se olvida aplicarla, `api-p2` falla en el volcado de
+  esquema y en `/diseno`; no hay omisión silenciosa.
+- **Desviación borde derecho:** documentada en §13; si el responsable exige el
+  borde exacto, se ajusta `X_SALIDA_DERECHA` y el test.

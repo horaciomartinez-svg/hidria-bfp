@@ -1,8 +1,8 @@
 /**
- * Repositorio D1 de la API (P0 + P1): consultas parametrizadas y mapeo de filas
- * a objetos de respuesta. El `SELECT` es explícito (sin `*`) para fijar el
- * contrato; las columnas son las de §4.2 de la arquitectura más los añadidos de
- * la migración 0002 (`fuente_dato`).
+ * Repositorio D1 de la API (P0 + P1 + P2): consultas parametrizadas y mapeo de
+ * filas a objetos de respuesta. El `SELECT` es explícito (sin `*`) para fijar
+ * el contrato; las columnas son las de §4.2 de la arquitectura más los añadidos
+ * de las migraciones 0002 (`fuente_dato`) y 0003 (`bfp_disenos`).
  *
  * Contadores e histórico de códigos (R-9/A-14): las reservas se hacen en batch
  * transaccional de D1; nunca se calcula el consecutivo con `MAX(codigo)` sobre
@@ -15,6 +15,8 @@ import type {
   CorrienteRow,
   D1Database,
   D1PreparedStatement,
+  DisenoRow,
+  ParametrosDiseno,
   ProyectoRow,
 } from "./types";
 import { consultarFila, consultarFilas, ejecutar, idInsertado } from "./db";
@@ -39,6 +41,9 @@ const COLUMNAS_CORRIENTE =
   "id, proyecto_id, tipo, origen_bloque_id, origen_texto, destino_bloque_id, " +
   "destino_texto, caudal, unidad, caudal_m3d, es_estimado, metodo_estimacion, " +
   "fuente_dato, estado_fisico";
+
+const COLUMNAS_DISENO =
+  "id, proyecto_id, parametros, created_at, updated_at";
 
 // ---------------------------------------------------------------------------
 // Proyectos
@@ -542,4 +547,49 @@ export async function eliminarCorriente(
     proyectoId,
   );
   return (resultado.meta?.changes ?? 0) > 0;
+}
+
+// ---------------------------------------------------------------------------
+// Diseño personalizado (P2 · bfp_disenos, migración 0003)
+// ---------------------------------------------------------------------------
+
+/** Diseño guardado del proyecto, o `null` si aún no se ha personalizado. */
+export async function obtenerDiseno(
+  db: D1Database,
+  proyectoId: number,
+): Promise<DisenoRow | null> {
+  return consultarFila<DisenoRow>(
+    db,
+    `SELECT ${COLUMNAS_DISENO} FROM bfp_disenos WHERE proyecto_id = ?`,
+    proyectoId,
+  );
+}
+
+/**
+ * Upsert del diseño por proyecto (un diseño por proyecto, UNIQUE(proyecto_id)):
+ * INSERT o UPDATE de `parametros` y `updated_at`. Los parámetros llegan ya
+ * validados y se serializan como JSON.
+ */
+export async function guardarDiseno(
+  db: D1Database,
+  proyectoId: number,
+  parametros: ParametrosDiseno,
+): Promise<DisenoRow> {
+  const parametrosJson = JSON.stringify(parametros);
+  await ejecutar(
+    db,
+    `INSERT INTO bfp_disenos (proyecto_id, parametros)
+     VALUES (?, ?)
+     ON CONFLICT(proyecto_id) DO UPDATE SET
+       parametros = excluded.parametros,
+       updated_at = datetime('now')`,
+    proyectoId,
+    parametrosJson,
+  );
+
+  const fila = await obtenerDiseno(db, proyectoId);
+  if (fila === null) {
+    throw new HttpError(500, "error_interno", "No se pudo leer el diseño guardado.");
+  }
+  return fila;
 }
