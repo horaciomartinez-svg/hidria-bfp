@@ -2,7 +2,7 @@
   "meta": {
     "formato": "snapflowh2o-bfd-json",
     "version_formato": "1.0",
-    "generado_en": "2026-12-12T21:52:27.207Z",
+    "generado_en": "2026-12-12T22:18:39.348Z",
     "control_documental": {
       "titulo": "Diagrama de Bloques de Agua — industria química",
       "empresa": "Industria Química Ejemplo",
@@ -26,8 +26,8 @@
     "frontera_sistema": "De la toma de red municipal y el pozo profundo hasta la descarga al cuerpo receptor",
     "responsable": "Ingeniería de Procesos (ejemplo Instructivo)",
     "version": 1,
-    "created_at": "2026-12-12 21:52:25",
-    "updated_at": "2026-12-12 21:52:25"
+    "created_at": "2026-12-12 22:18:36",
+    "updated_at": "2026-12-12 22:18:36"
   },
   "diseno": {
     "color_linea": "#000000",

@@ -599,9 +599,11 @@ export function evaluarChecklist(
  * Motivos concretos por los que el BFD no es exportable (ADR-010 §C2).
  *
  * Códigos del contrato: `sin_responsable`, `balance_incumplido`,
- * `hallazgos_error`, `sin_datos`, `checklist_falla`. Las declaraciones de los
- * puntos manuales (7 y 9) son responsabilidad de la UI (R-6), que las exige
- * antes de habilitar la exportación.
+ * `hallazgos_error`, `sin_datos`, `checklist_falla`. El candado RB-BFP-15 del
+ * API exige `motivos_no_exportable` vacío: una falla automática del checklist
+ * (p. ej. frontera sin declarar) bloquea la exportación aunque el grafo sea
+ * válido. Las declaraciones de los puntos manuales (7 y 9) son responsabilidad
+ * de la UI (R-6), que las exige antes de habilitar la exportación.
  */
 export function motivosNoExportable(
   proyecto: ProyectoChecklist,

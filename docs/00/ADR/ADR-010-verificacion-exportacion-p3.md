@@ -60,7 +60,7 @@ La verificación expone los **10 puntos oficiales** en el orden de la Tabla 6 de
 
 ### C2 — Candado RB-BFP-15
 
-- API: `exportable = valido && responsable` (R-4); `valido` del grafo. Se añade
+- API: `exportable = valido && responsable && sin fallas automáticas del checklist` (R-4 + RB-BFP-15: `motivos_no_exportable` debe quedar vacío); `valido` sigue siendo el veredicto del grafo. Se añade
   `motivos_no_exportable` (códigos + mensajes) para explicar qué falta.
 - UI: exportación deshabilitada si `!valido || !exportable` o si faltan las declaraciones de los puntos
   manuales (7 y 9). Mensajes concretos: «Falta el responsable del BFD», «Hay bloques con balance

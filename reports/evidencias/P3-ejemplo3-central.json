@@ -2,7 +2,7 @@
   "meta": {
     "formato": "snapflowh2o-bfd-json",
     "version_formato": "1.0",
-    "generado_en": "2026-12-12T21:52:29.674Z",
+    "generado_en": "2026-12-12T22:18:42.512Z",
     "control_documental": {
       "titulo": "Diagrama de Bloques de Agua — central termoeléctrica",
       "empresa": "Central Termoeléctrica Ejemplo",
@@ -26,8 +26,8 @@
     "frontera_sistema": "De la toma de agua del río hasta la descarga al río con permiso",
     "responsable": "Operación y Mantenimiento (ejemplo Instructivo)",
     "version": 1,
-    "created_at": "2026-12-12 21:52:28",
-    "updated_at": "2026-12-12 21:52:28"
+    "created_at": "2026-12-12 22:18:41",
+    "updated_at": "2026-12-12 22:18:41"
   },
   "diseno": {
     "color_linea": "#000000",

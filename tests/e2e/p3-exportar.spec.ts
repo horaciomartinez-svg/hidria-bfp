@@ -302,4 +302,51 @@ test.describe('P3 · verificación, candado y exportación', () => {
       await borrarProyecto(request, proyectoId);
     }
   });
+
+  test('H-01 candado: checklist-only falla bloquea exportar aunque el grafo sea válido y se declaren los manuales', async ({
+    page,
+    request,
+  }) => {
+    // Grafo válido y balance cerrado, con responsable, pero sin frontera_sistema:
+    // el checklist P3 falla el punto 1 y `exportable` debe ser false (H-01).
+    const proyectoId = await crearProyectoConBfd(request, {
+      empresa: 'QA E3 Candado Checklist',
+      responsable: 'QA E3 Checklist',
+      frontera: null,
+    });
+    try {
+      await page.goto(`/diagrama/${proyectoId}`);
+      // El grafo sigue siendo válido…
+      await expect(page.getByText('BFD válido')).toBeVisible();
+      const checklist = seccionChecklist(page);
+      await expect(checklist.getByText('Falla 1')).toBeVisible();
+      // …pero el candado está cerrado antes y después de declarar los manuales.
+      const exportacion = seccionExportacion(page);
+      await expect(exportacion.getByText('Faltan requisitos')).toBeVisible();
+      for (const formato of ['png', 'pdf', 'json']) {
+        await expect(page.locator(`[data-testid="exportar-${formato}"]`)).toBeDisabled();
+      }
+      await expect(page.locator('[data-testid="candado-exportacion"]')).toContainText(
+        /checklist|frontera/i,
+      );
+
+      const casillas = checklist.locator('input[type="checkbox"]');
+      await expect(casillas).toHaveCount(2);
+      await casillas.nth(0).check();
+      await casillas.nth(1).check();
+      await expect(exportacion.getByText('Faltan requisitos')).toBeVisible();
+      for (const formato of ['png', 'pdf', 'json']) {
+        await expect(page.locator(`[data-testid="exportar-${formato}"]`)).toBeDisabled();
+      }
+      // No se debe iniciar ninguna descarga (el botón deshabilitado no dispara).
+      await page
+        .locator('[data-testid="exportar-png"]')
+        .evaluate((boton) => (boton as HTMLButtonElement).click());
+      const descarga = page.waitForEvent('download', { timeout: 1500 }).catch(() => null);
+      expect(await descarga).toBeNull();
+      await expect(page.locator('[data-testid="candado-exportacion"]')).toBeVisible();
+    } finally {
+      await borrarProyecto(request, proyectoId);
+    }
+  });
 });

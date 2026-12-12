@@ -207,9 +207,12 @@ async function verificarYDeclarar(pagina) {
   for (let indice = 0; indice < manuales; indice += 1) {
     await casillas.nth(indice).check();
   }
+  const marcadas = await casillas.evaluateAll((nodos) =>
+    nodos.filter((nodo) => nodo.checked).length,
+  );
   const exportacion = pagina.locator('section[aria-labelledby="exportacion-titulo"]');
   await exportacion.getByText('Listo para exportar').waitFor({ state: 'visible', timeout: 30_000 });
-  return { puntos, manuales };
+  return { puntos, manuales, marcadas };
 }
 
 async function descargar(pagina, testid, destino) {
@@ -269,17 +272,23 @@ async function principal() {
 
     log(`verificando ${definicion.id} (${fixture.bloques.length} bloques, ${definicion.entradas_m3d} m³/d)...`);
     await pagina.goto(`${BASE}/diagrama/${cargado.proyecto.id}`);
-    const { puntos, manuales } = await verificarYDeclarar(pagina);
+    const { puntos, manuales, marcadas } = await verificarYDeclarar(pagina);
 
     const numero = indice + 1;
     const archivoPng = path.join(SALIDA, `ejemplo${numero}.png`);
     const archivoPdf = path.join(SALIDA, `ejemplo${numero}.pdf`);
     const archivoJson = path.join(SALIDA, `ejemplo${numero}.json`);
-    const archivoPaneles = path.join(SALIDA, `paneles-ejemplo${numero}.png`);
+    const archivoBalance = path.join(SALIDA, `balance-ejemplo${numero}.png`);
+    const archivoChecklist = path.join(SALIDA, `checklist-ejemplo${numero}.png`);
 
+    // H-04: evidencia visual de ambos paneles; el del checklist incluye los
+    // 10 puntos, los 2 manuales y las casillas ya marcadas (R-6).
     await pagina
       .locator('section[aria-labelledby="balance-titulo"]')
-      .screenshot({ path: archivoPaneles, animations: 'disabled' });
+      .screenshot({ path: archivoBalance, animations: 'disabled' });
+    await pagina
+      .locator('section[aria-labelledby="checklist-titulo"]')
+      .screenshot({ path: archivoChecklist, animations: 'disabled' });
 
     const nombrePng = await descargar(pagina, 'exportar-png', archivoPng);
     const nombrePdf = await descargar(pagina, 'exportar-pdf', archivoPdf);
@@ -292,7 +301,7 @@ async function principal() {
       throw new Error(`PNG de ${definicion.id} con ${ancho}×${alto}; se esperaban 2112×1632`);
     }
 
-    // Validaciones PDF: cabecera, páginas y textos de control/tabla.
+    // Validaciones PDF: cabecera, páginas, control/tabla y encabezados H-02.
     const pdf = readFileSync(archivoPdf);
     const pdfTexto = pdf.toString('latin1');
     const paginas = (pdfTexto.match(/\/Type\s*\/Page(?!s)/g) ?? []).length;
@@ -303,6 +312,9 @@ async function principal() {
     }
     if (!pdfTexto.includes('Tabla de entradas y salidas por bloque')) {
       throw new Error(`PDF de ${definicion.id} sin tabla R-3 de entradas/salidas`);
+    }
+    if (!pdfTexto.includes('Delta m³/d') || !pdfTexto.includes('|Delta %|')) {
+      throw new Error(`PDF de ${definicion.id} sin encabezados «Delta m³/d» / «|Delta %|» (H-02)`);
     }
 
     // Validaciones JSON editable.
@@ -323,13 +335,36 @@ async function principal() {
       throw new Error(`JSON de ${definicion.id} con resumen_checklist inesperado`);
     }
 
+    // Resumen del checklist tal como lo reporta la API (mismo que el panel).
+    const verificacionApi = await api(`/api/proyectos/${cargado.proyecto.id}/verificar`, {
+      method: 'POST',
+    });
+    if (verificacionApi.status !== 200) {
+      throw new Error(`no se pudo reverificar ${definicion.id} para la evidencia (HTTP ${verificacionApi.status})`);
+    }
+    const estados = verificacionApi.json?.resumen_checklist ?? {};
+    if (estados.pasa !== 8 || estados.falla !== 0 || estados.manual !== 2 || estados.no_aplica !== 0) {
+      throw new Error(`resumen_checklist inesperado en ${definicion.id}: ${JSON.stringify(estados)}`);
+    }
+    if (puntos !== 10 || manuales !== 2 || marcadas !== 2) {
+      throw new Error(
+        `panel checklist de ${definicion.id} inesperado: ${puntos} puntos, ${manuales} manuales, ${marcadas} casillas marcadas`,
+      );
+    }
+
     resumen.exportaciones.push({
       id: definicion.id,
       proyecto_id: cargado.proyecto.id,
       bloques: fixture.bloques.length,
       corrientes: fixture.corrientes.length,
-      puntos_checklist: puntos,
-      puntos_manuales: manuales,
+      checklist: {
+        puntos,
+        manuales,
+        casillas_marcadas: marcadas,
+        estados,
+      },
+      balance_panel: path.relative(REPO_ROOT, archivoBalance),
+      checklist_panel: path.relative(REPO_ROOT, archivoChecklist),
       png: { archivo: path.relative(REPO_ROOT, archivoPng), nombre: nombrePng, px: `${ancho}×${alto}` },
       pdf: { archivo: path.relative(REPO_ROOT, archivoPdf), nombre: nombrePdf, paginas, bytes: pdf.length },
       json: {
@@ -338,9 +373,11 @@ async function principal() {
         formato: json.meta.formato,
         checklist: json.verificacion.checklist.length,
       },
-      paneles: path.relative(REPO_ROOT, archivoPaneles),
     });
-    log(`  → ejemplo${numero}.png ${ancho}×${alto} · PDF ${paginas} páginas · JSON ${json.meta.formato}`);
+    log(
+      `  → ejemplo${numero}.png ${ancho}×${alto} · PDF ${paginas} páginas · JSON ${json.meta.formato} · ` +
+        `checklist ${puntos} puntos (${estados.pasa} pasa / ${estados.manual} manual, ${marcadas} declaradas)`,
+    );
   }
 
   // --- Candado: sin responsable.

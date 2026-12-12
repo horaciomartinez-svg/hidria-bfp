@@ -82,16 +82,58 @@ export function descargarBlob(blob: Blob, nombre: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 4000)
 }
 
-function svgSerializado(svg: SVGSVGElement): string {
+function svgSerializado(svg: SVGSVGElement, soloBfd = false): string {
   const clon = svg.cloneNode(true) as SVGSVGElement
   clon.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
   clon.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink')
-  const viewBox = clon.getAttribute('viewBox') ?? '0 0 1056 816'
-  clon.setAttribute('viewBox', viewBox)
-  clon.setAttribute('width', '2112')
-  clon.setAttribute('height', '1632')
+  let ancho = 2112
+  let alto = 1632
+  if (soloBfd) {
+    // H-03: el PDF dibuja el control documental y el pie por su cuenta; se
+    // rasteriza sólo el cuerpo del BFD para no duplicarlos.
+    clon.querySelector('[data-testid="bfd-encabezado"]')?.remove()
+    clon.querySelector('[data-testid="bfd-pie"]')?.remove()
+    clon.setAttribute('viewBox', '0 100 1056 620')
+    ancho = 2112
+    alto = Math.round((ancho * 620) / 1056)
+  } else {
+    clon.setAttribute('viewBox', clon.getAttribute('viewBox') ?? '0 0 1056 816')
+  }
+  clon.setAttribute('width', String(ancho))
+  clon.setAttribute('height', String(alto))
   clon.style.background = '#ffffff'
   return new XMLSerializer().serializeToString(clon)
+}
+
+/**
+ * jsPDF usa Helvetica/WinAnsi: sustituye caracteres no representables para que
+ * los encabezados de tabla no salgan corruptos (H-02). Acentos y m³ son WinAnsi
+ * válidos y se conservan.
+ */
+function sanitizarPdf(texto: string): string {
+  const reemplazos: Record<string, string> = {
+    'Δ': 'Delta',
+    'δ': 'delta',
+    '≥': '>=',
+    '≤': '<=',
+    '→': '->',
+    '←': '<-',
+    '—': '-',
+    '–': '-',
+    '“': '"',
+    '”': '"',
+    '«': '"',
+    '»': '"',
+    '‘': "'",
+    '’': "'",
+    '…': '...',
+    '×': 'x',
+    '≈': '~',
+    '±': '+/-',
+    '•': '-',
+  }
+  const reemplazado = texto.replace(/[Δδ≥≤→←—–“”«»‘’…×≈±•]/g, (caracter) => reemplazos[caracter] ?? '')
+  return reemplazado.replace(/[^\x20-\x7E\u00A0-\u00FF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g, '')
 }
 
 /** Rasteriza el SVG del BFD a PNG 2112×1632 con fondo blanco. */
@@ -101,8 +143,9 @@ async function svgADataUrl(
   alto = 1632,
   tipo: 'image/png' | 'image/jpeg' = 'image/png',
   calidad = 0.92,
+  soloBfd = false,
 ): Promise<string> {
-  const serializado = svgSerializado(svg)
+  const serializado = svgSerializado(svg, soloBfd)
   const url = URL.createObjectURL(
     new Blob([serializado], { type: 'image/svg+xml;charset=utf-8' }),
   )
@@ -229,32 +272,32 @@ export async function exportarPDF(
   const encabezado = (pagina: number): number => {
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(12)
-    doc.text(control.titulo, margen, 12)
+    doc.text(sanitizarPdf(control.titulo), margen, 12)
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(7.5)
     const linea1 = `${control.empresa}${control.planta ? ` · ${control.planta}` : ''} · Año base ${control.anio_base} · Período: ${control.periodo}`
     const linea2 = `Unidad: ${control.unidad} · Versión ${control.version} · Emisión: ${control.fecha} · Responsable: ${control.responsable || '—'}`
-    doc.text(linea1, margen, 17)
-    doc.text(linea2, margen, 21)
+    doc.text(sanitizarPdf(linea1), margen, 17)
+    doc.text(sanitizarPdf(linea2), margen, 21)
     doc.setDrawColor(200)
     doc.line(margen, 24, anchoPagina - margen, 24)
     doc.setFontSize(7)
     doc.setTextColor(90)
-    doc.text(`Control documental RB-BFP-13 · Página ${pagina}`, anchoPagina - margen, altoPagina - 6, {
+    doc.text(sanitizarPdf(`Control documental RB-BFP-13 · Página ${pagina}`), anchoPagina - margen, altoPagina - 6, {
       align: 'right',
     })
     doc.setTextColor(0)
     return 27
   }
 
-  const imagen = await svgADataUrl(svg, 2112, 1632, 'image/jpeg', 0.86)
+  const imagen = await svgADataUrl(svg, 2112, 1243, 'image/jpeg', 0.86, true)
   let y = encabezado(1)
   doc.setFontSize(8)
   doc.text('Diagrama de Bloques de Agua (BFD)', margen, y)
   y += 3
   const anchoMax = anchoPagina - margen * 2
   const altoMax = altoPagina - y - 14
-  const proporcion = 1056 / 816
+  const proporcion = 1056 / 620
   let anchoImagen = anchoMax
   let altoImagen = anchoImagen / proporcion
   if (altoImagen > altoMax) {
@@ -264,7 +307,7 @@ export async function exportarPDF(
   doc.addImage(imagen, 'JPEG', margen + (anchoMax - anchoImagen) / 2, y, anchoImagen, altoImagen)
   y += altoImagen + 3
   doc.setFontSize(8)
-  doc.text('Caudales en m³/d', anchoPagina / 2, Math.min(y, altoPagina - 10), {
+  doc.text(sanitizarPdf('Caudales en m³/d'), anchoPagina / 2, Math.min(y, altoPagina - 10), {
     align: 'center',
   })
 
@@ -274,17 +317,17 @@ export async function exportarPDF(
   y = encabezado(pagina)
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(10)
-  doc.text('Tabla de entradas y salidas por bloque (R-3)', margen, y)
+  doc.text(sanitizarPdf('Tabla de entradas y salidas por bloque (R-3)'), margen, y)
   y += 4
 
   const columnas = [
-    { titulo: 'Código · nombre', ancho: 46 },
+    { titulo: 'Codigo - nombre', ancho: 46 },
     { titulo: 'Cat.', ancho: 12 },
-    { titulo: 'Entradas (origen · caudal)', ancho: 64 },
-    { titulo: 'Salidas (destino · caudal)', ancho: 64 },
+    { titulo: 'Entradas (origen - caudal)', ancho: 64 },
+    { titulo: 'Salidas (destino - caudal)', ancho: 64 },
     { titulo: 'Totales E / S', ancho: 22 },
-    { titulo: 'Δ m³/d', ancho: 16 },
-    { titulo: '|Δ%|', ancho: 12 },
+    { titulo: 'Delta m³/d', ancho: 16 },
+    { titulo: '|Delta %|', ancho: 12 },
     { titulo: 'Estado', ancho: 20 },
   ]
   const anchoTabla = columnas.reduce((total, columna) => total + columna.ancho, 0)
@@ -295,12 +338,12 @@ export async function exportarPDF(
     doc.setFillColor(238, 242, 247)
     doc.setDrawColor(190)
     doc.setFont('helvetica', 'bold')
-    doc.setFontSize(6.5)
+    doc.setFontSize(7.6)
     let x = margen
-    const altoCabecera = 5
+    const altoCabecera = 6
     for (const columna of columnas) {
       doc.rect(x, y, columna.ancho, altoCabecera, 'FD')
-      doc.text(columna.titulo, x + 1, y + 3.5)
+      doc.text(sanitizarPdf(columna.titulo), x + 1, y + 4)
       x += columna.ancho
     }
     y += altoCabecera
@@ -322,10 +365,10 @@ export async function exportarPDF(
       fila.estado,
     ]
     const textos = celdas.map((texto, indice) =>
-      doc.splitTextToSize(texto, Math.max(4, (columnas[indice]?.ancho ?? 10) - 2)),
+      doc.splitTextToSize(sanitizarPdf(texto), Math.max(4, (columnas[indice]?.ancho ?? 10) - 2)),
     )
     const lineas = Math.max(...textos.map((texto) => texto.length), 1)
-    const altoFila = lineas * 2.9 + 1.6
+    const altoFila = lineas * 3.45 + 2.2
     if (y + altoFila > altoPagina - 16) {
       doc.addPage()
       pagina += 1
@@ -338,10 +381,10 @@ export async function exportarPDF(
       const columna = columnas[indice]
       if (!columna) return
       doc.rect(x, y, columna.ancho, altoFila)
-      doc.setFontSize(indice === 0 ? 6.6 : 6.4)
+      doc.setFontSize(7.6)
       if (indice === 7) doc.setFont('helvetica', indice === 7 && fila.estado === 'Incumplido' ? 'bold' : 'normal')
       celda.forEach((linea: string, lineaIndice: number) => {
-        doc.text(linea, x + 1, y + 3.2 + lineaIndice * 2.9)
+        doc.text(linea, x + 1, y + 3.9 + lineaIndice * 3.45)
       })
       if (indice === 7) doc.setFont('helvetica', 'normal')
       x += columna.ancho
@@ -364,12 +407,12 @@ export async function exportarPDF(
   doc.setFontSize(7)
   doc.text(
     [
-      `Título: ${control.titulo}`,
+      `Titulo: ${control.titulo}`,
       `Empresa / planta: ${control.empresa}${control.planta ? ` / ${control.planta}` : ''}`,
-      `Año base: ${control.anio_base} · Período: ${control.periodo} · Unidad: ${control.unidad}`,
-      `Versión: ${control.version} · Emisión: ${control.fecha} · Responsable: ${control.responsable || '—'}`,
-      'La exhaustividad del checklist es declarativa; el PDF y el formato editable se materializan con la exportación.',
-    ],
+      `Anio base: ${control.anio_base} - Periodo: ${control.periodo} - Unidad: ${control.unidad}`,
+      `Version: ${control.version} - Emision: ${control.fecha} - Responsable: ${control.responsable || '-'}`,
+      'La exhaustividad del checklist es declarativa; el PDF y el formato editable se materializan con la exportacion.',
+    ].map((linea) => sanitizarPdf(linea)),
     margen,
     y,
   )
@@ -380,7 +423,7 @@ export async function exportarPDF(
     doc.setPage(indice)
     doc.setFontSize(6.5)
     doc.setTextColor(110)
-    doc.text(`Página ${indice} de ${total}`, anchoPagina - margen, altoPagina - 3, {
+    doc.text(sanitizarPdf(`Página ${indice} de ${total}`), anchoPagina - margen, altoPagina - 3, {
       align: 'right',
     })
     doc.setTextColor(0)

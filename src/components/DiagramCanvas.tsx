@@ -315,6 +315,7 @@ export const DiagramCanvas = memo(function DiagramCanvas({
 
         {/* Pie del documento */}
         <text
+          data-testid="bfd-pie"
           x={layout.ancho / 2}
           y={GEOMETRIA_LIENZO.pieY}
           textAnchor="middle"

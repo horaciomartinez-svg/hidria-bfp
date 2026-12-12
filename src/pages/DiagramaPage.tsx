@@ -157,18 +157,35 @@ export default function DiagramaPage() {
 
   const puntosManuales =
     verificacion?.checklist?.filter((punto) => !punto.automatico || punto.estado === 'manual') ?? []
+  const fallasChecklist =
+    verificacion?.checklist?.filter((punto) => punto.estado === 'falla') ?? []
+  const motivosApi = verificacion?.motivos_no_exportable ?? []
   const faltanDeclaraciones = puntosManuales.filter((punto) => !declaraciones[punto.clave])
   const sinChecklistP3 = verificacion !== null && !verificacion.checklist
   const apiValida = Boolean(verificacion?.valido && verificacion?.exportable)
+  // Defensa en profundidad (H-01): valido/exportable + sin motivos pendientes y
+  // sin ningún punto automático del checklist en falla.
   const puedeExportar =
-    apiValida && !sinChecklistP3 && faltanDeclaraciones.length === 0 && !cargandoVerificacion
+    apiValida &&
+    !sinChecklistP3 &&
+    faltanDeclaraciones.length === 0 &&
+    motivosApi.length === 0 &&
+    fallasChecklist.length === 0 &&
+    !cargandoVerificacion
 
   const motivos: string[] = []
-  for (const motivo of verificacion?.motivos_no_exportable ?? []) {
+  for (const motivo of motivosApi) {
     if (motivo.mensaje.trim()) motivos.push(motivo.mensaje)
   }
+  if (fallasChecklist.length > 0) {
+    motivos.push(
+      `El checklist tiene ${fallasChecklist.length} punto(s) en falla: ${fallasChecklist
+        .map((punto) => `${punto.numero} ${punto.punto}`)
+        .join('; ')}.`,
+    )
+  }
   if (verificacion && !verificacion.valido) motivos.push('El BFD no es válido según la verificación del grafo.')
-  if (verificacion && !verificacion.exportable && verificacion.exportable !== undefined) {
+  if (verificacion && !verificacion.exportable) {
     if (motivos.length === 0) motivos.push('La verificación marcó el BFD como no exportable (R-4).')
   }
   if (sinChecklistP3) {
@@ -427,28 +444,36 @@ export default function DiagramaPage() {
           ))}
         </div>
 
-        {!puedeExportar ? (
+        {motivos.length > 0 ? (
           <div className="mt-4" data-testid="candado-exportacion">
             <Aviso tono="advertencia" titulo="Exportación bloqueada (RB-BFP-15)">
-              {cargandoVerificacion ? (
-                <p>Verificando el BFD y el checklist…</p>
-              ) : motivos.length > 0 ? (
-                <ul className="list-disc space-y-1 pl-4">
-                  {motivos.map((motivo) => (
-                    <li key={motivo}>{motivo}</li>
-                  ))}
-                </ul>
-              ) : (
-                <p>Corrige la verificación y declara los puntos manuales para exportar.</p>
-              )}
+              <ul className="list-disc space-y-1 pl-4">
+                {motivos.map((motivo) => (
+                  <li key={motivo}>{motivo}</li>
+                ))}
+              </ul>
             </Aviso>
           </div>
-        ) : (
+        ) : cargandoVerificacion ? (
+          <div className="mt-4" data-testid="candado-exportacion">
+            <Aviso tono="advertencia" titulo="Exportación bloqueada (RB-BFP-15)">
+              <p>Verificando el BFD y el checklist…</p>
+            </Aviso>
+          </div>
+        ) : !puedeExportar ? (
+          <div className="mt-4" data-testid="candado-exportacion">
+            <Aviso tono="advertencia" titulo="Exportación bloqueada (RB-BFP-15)">
+              <p>Corrige la verificación y declara los puntos manuales para exportar.</p>
+            </Aviso>
+          </div>
+        ) : null}
+
+        {puedeExportar ? (
           <p className="mt-3 text-xs text-emerald-800" role="status">
-            Requisitos completos: el BFD es válido y exportable y las declaraciones manuales están
-            registradas.
+            Requisitos completos: el BFD es válido y exportable, sin motivos pendientes ni puntos
+            del checklist en falla, y las declaraciones manuales están registradas.
           </p>
-        )}
+        ) : null}
 
         {mensajeExportacion ? (
           <div className="mt-4">

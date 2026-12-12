@@ -5,8 +5,19 @@
       "proyecto_id": 1,
       "bloques": 10,
       "corrientes": 19,
-      "puntos_checklist": 10,
-      "puntos_manuales": 2,
+      "checklist": {
+        "puntos": 10,
+        "manuales": 2,
+        "casillas_marcadas": 2,
+        "estados": {
+          "pasa": 8,
+          "falla": 0,
+          "manual": 2,
+          "no_aplica": 0
+        }
+      },
+      "balance_panel": ".tmp\\evidencias-p3\\balance-ejemplo1.png",
+      "checklist_panel": ".tmp\\evidencias-p3\\checklist-ejemplo1.png",
       "png": {
         "archivo": ".tmp\\evidencias-p3\\ejemplo1.png",
         "nombre": "Industria_Quimica_Ejemplo_BFD_2026_v1.png",
@@ -16,23 +27,33 @@
         "archivo": ".tmp\\evidencias-p3\\ejemplo1.pdf",
         "nombre": "Industria_Quimica_Ejemplo_BFD_2026_v1.pdf",
         "paginas": 2,
-        "bytes": 194677
+        "bytes": 150988
       },
       "json": {
         "archivo": ".tmp\\evidencias-p3\\ejemplo1.json",
         "nombre": "Industria_Quimica_Ejemplo_BFD_2026_v1.json",
         "formato": "snapflowh2o-bfd-json",
         "checklist": 10
-      },
-      "paneles": ".tmp\\evidencias-p3\\paneles-ejemplo1.png"
+      }
     },
     {
       "id": "ejemplo2-maquiladora",
       "proyecto_id": 2,
       "bloques": 11,
       "corrientes": 21,
-      "puntos_checklist": 10,
-      "puntos_manuales": 2,
+      "checklist": {
+        "puntos": 10,
+        "manuales": 2,
+        "casillas_marcadas": 2,
+        "estados": {
+          "pasa": 8,
+          "falla": 0,
+          "manual": 2,
+          "no_aplica": 0
+        }
+      },
+      "balance_panel": ".tmp\\evidencias-p3\\balance-ejemplo2.png",
+      "checklist_panel": ".tmp\\evidencias-p3\\checklist-ejemplo2.png",
       "png": {
         "archivo": ".tmp\\evidencias-p3\\ejemplo2.png",
         "nombre": "Maquiladora_de_Autopartes_Ejemplo_BFD_2026_v1.png",
@@ -42,23 +63,33 @@
         "archivo": ".tmp\\evidencias-p3\\ejemplo2.pdf",
         "nombre": "Maquiladora_de_Autopartes_Ejemplo_BFD_2026_v1.pdf",
         "paginas": 2,
-        "bytes": 204094
+        "bytes": 159284
       },
       "json": {
         "archivo": ".tmp\\evidencias-p3\\ejemplo2.json",
         "nombre": "Maquiladora_de_Autopartes_Ejemplo_BFD_2026_v1.json",
         "formato": "snapflowh2o-bfd-json",
         "checklist": 10
-      },
-      "paneles": ".tmp\\evidencias-p3\\paneles-ejemplo2.png"
+      }
     },
     {
       "id": "ejemplo3-central",
       "proyecto_id": 3,
       "bloques": 10,
       "corrientes": 18,
-      "puntos_checklist": 10,
-      "puntos_manuales": 2,
+      "checklist": {
+        "puntos": 10,
+        "manuales": 2,
+        "casillas_marcadas": 2,
+        "estados": {
+          "pasa": 8,
+          "falla": 0,
+          "manual": 2,
+          "no_aplica": 0
+        }
+      },
+      "balance_panel": ".tmp\\evidencias-p3\\balance-ejemplo3.png",
+      "checklist_panel": ".tmp\\evidencias-p3\\checklist-ejemplo3.png",
       "png": {
         "archivo": ".tmp\\evidencias-p3\\ejemplo3.png",
         "nombre": "Central_Termoelectrica_Ejemplo_BFD_2026_v1.png",
@@ -68,15 +99,14 @@
         "archivo": ".tmp\\evidencias-p3\\ejemplo3.pdf",
         "nombre": "Central_Termoelectrica_Ejemplo_BFD_2026_v1.pdf",
         "paginas": 2,
-        "bytes": 216352
+        "bytes": 159375
       },
       "json": {
         "archivo": ".tmp\\evidencias-p3\\ejemplo3.json",
         "nombre": "Central_Termoelectrica_Ejemplo_BFD_2026_v1.json",
         "formato": "snapflowh2o-bfd-json",
         "checklist": 10
-      },
-      "paneles": ".tmp\\evidencias-p3\\paneles-ejemplo3.png"
+      }
     }
   ],
   "candado": [

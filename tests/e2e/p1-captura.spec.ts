@@ -70,6 +70,10 @@ test.describe('P1 · captura manual por UI', () => {
       await page.locator('#anio_base').fill('2026');
       await page.locator('#periodo').fill('300 días');
       await page.locator('#responsable').fill('QA E2E');
+      // H-01 P3: sin frontera_sistema el checklist falla el punto 1 y el BFD
+      // deja de ser exportable aunque el grafo sea válido; el formulario P1
+      // ya captura el campo, así que el flujo completo lo declara.
+      await page.locator('#frontera_sistema').fill('De la toma de red municipal a la evaporación');
       await page.getByRole('button', { name: 'Guardar y continuar a bloques' }).click();
 
       await expect(page).toHaveURL(/\/editar\/\d+\/bloques$/);

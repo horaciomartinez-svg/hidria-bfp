@@ -574,43 +574,54 @@ npm run test:e2e       # requiere `npx playwright install chromium` la 1.ª vez
 - **Sin migración:** si apareciera una migración nueva en P3, `api-p3`/ADR-010
   lo considerarían una desviación (P3 solo añade checklist y exportación).
 
-## 25. Resultados de la corrida P3
+## 25. Resultados de la corrida P3 (incluye ronda de veto H-01..H-04)
 
 - `npm run test:unit` → **89/89** (bfpUnits 16 · bfpGraph 23 · bfpChecklist 19 ·
   bfpLayout 31).
 - `npm run test:d1` → **99/99** (P0–P2 + `api-p3`: 3 fixtures con checklist
-  8/0/2/0, honestidad de detalles 1/4/10, punto 3 con I-01, casos sin
-  responsable / balance roto / sin frontera / proyecto vacío y regresión
-  P1/P2).
-- `npm run test:e2e` → **13/13** (P0–P2 + `p3-exportar`: exportación PNG
-  `Industria_Quimica_Ejemplo_BFD_2026_v1.png` 2112×1632 por IHDR, PDF `%PDF`
-  con ≥2 páginas y textos de control/tabla R-3, JSON `snapflowh2o-bfd-json`
-  1.0 con control documental y checklist; candado sin responsable y balance
-  roto; declaraciones manuales 7/9 sin cambiar el estado `manual`).
+  8/0/2/0, honestidad de detalles 1/4/10, punto 3 con I-01, y candado con la
+  semántica H-01 `exportable = valido && responsable && motivos vacíos`:
+  checklist-only falla con responsable ⇒ `exportable=false` +
+  `checklist_falla`; sin responsable / balance roto ⇒ false; fixtures ⇒ true).
+- `npm run test:e2e` → **14/14** (P0–P2 + `p3-exportar` **4/4**: exportación
+  PNG `Industria_Quimica_Ejemplo_BFD_2026_v1.png` 2112×1632 por IHDR, PDF
+  `%PDF` con ≥2 páginas/control/tabla R-3, JSON `snapflowh2o-bfd-json` 1.0 con
+  checklist; candado sin responsable, balance roto y **checklist-only**
+  (H-01: botones deshabilitados antes y después de declarar los manuales, sin
+  descarga); el flujo P1 manual declara `frontera_sistema` para que el BFD
+  siga siendo exportable con el nuevo candado).
 - `node scripts/evidencias-p3.mjs` → **exit 0** con
   `.tmp/evidencias-p3/ejemplo{1,2,3}.{png,pdf,json}` (PNG 2112×1632, PDF 2
-  páginas cada uno, JSON con checklist/resumen) y las capturas
-  `candado-sin-responsable.png`, `candado-balance-roto.png`,
-  `candado-manuales-sin-declarar.png` + `paneles-ejemploN.png` y
-  `resumen.json`. El supervisor las copia a `reports/evidencias/P3-*`.
+  páginas cada uno, JSON con checklist/resumen), **capturas H-04**
+  `balance-ejemploN.png` y `checklist-ejemploN.png` (10 puntos, 2 manuales,
+  casillas marcadas), las 3 de candado y `resumen.json` con conteos del
+  checklist. El supervisor las copia a `reports/evidencias/P3-*`.
+- `python scripts/validar-pdf-p3.py` (pypdf) → **3/3 OK**: página 1 con un
+  solo control documental y un solo pie «Caudales en m³/d» (H-03), encabezados
+  «Delta m³/d» y «|Delta %|» en las páginas de tabla (H-02), control y
+  numeración en todas las páginas y nota de alcance declarativa al final.
 - `npm run lint` → exit 0. Sin workerd, puertos ni locks al terminar.
 
 ## 26. Riesgos reales observados en la corrida P3
 
 - **Arranque de wrangler en Windows:** en una corrida concurrente con otro
   agente, `pages dev` devolvió 404 transitorio a una ruta SPA
-  (`/diagrama/3`); reintentar tras el arranque la dejó en verde. Los E2E
-  usan `reuseExistingServer` solo en local y el runner de d1 tiene cerradura;
-  en CI los runners están aislados. Si aparece, es entorno, no producto.
+  (`/diagrama/3`); reintentar con estado limpio la dejó en verde. Los E2E usan
+  `reuseExistingServer` solo en local y el runner de d1 tiene cerradura; en CI
+  los runners están aislados. Si aparece, es entorno, no producto.
 - **Descargas Playwright:** `download.path()` es asíncrono en Playwright
-  1.66; el spec espera la promesa y lee el buffer (PNG por IHDR, PDF por
-  texto latino, JSON parseado).
-- **PDF comprimido:** jsPDF sin compresión deja los textos de control
-  localizables; si se activara compresión, el test seguiría validando
-  cabecera/páginas y el control documental se coteja en el JSON/evidencia
-  visual.
-- **Evidencia de candado:** depende de los `data-testid` y textos de la barra
-  de exportación; el script falla con mensaje claro si cambian.
+  1.66; el spec espera la promesa y lee el buffer (PNG por IHDR, PDF por texto
+  latino, JSON parseado).
+- **PDF:** el cuerpo del BFD va como JPEG y el control/pie son texto; por eso
+  la validación fina usa `pypdf` (`scripts/validar-pdf-p3.py`) y no solo el
+  buffer latino. Si jsPDF comprimiera los streams, el script pypdf sigue
+  extrayendo texto.
+- **Cambio de candado H-01:** cualquier UI/flujo que asuma
+  `exportable = valido && responsable` debe declarar `frontera_sistema` y
+  revisar el checklist; el E2E P1 manual se actualizó por eso.
+- **Evidencia de candado/paneles:** depende de los `data-testid` y textos de la
+  barra de exportación y de los paneles; el script falla con mensaje claro si
+  cambian.
 - **Selección de dependencia:** jsPDF ^4.2.1 la instala dev-frontend (único
   `npm install`); CI usa `npm ci` (warning ERESOLVE wrangler↔vitest existente,
   no bloqueante).

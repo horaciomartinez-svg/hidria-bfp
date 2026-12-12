@@ -56,7 +56,7 @@ La respuesta P1/P2 se mantiene (`valido`, `exportable`, `grafo`, `bloques`, `bal
 
 ### 1.2 Candado de exportación (RB-BFP-15)
 
-- API: `exportable = valido && responsable no vacío` (R-4); `valido` es el veredicto del grafo (P1/P2).
+- API: `exportable = valido && responsable no vacío && sin fallas automáticas del checklist` (R-4 + RB-BFP-15: exige que `motivos_no_exportable` esté vacío; el candado de la fase usa exactamente ese `exportable`). `valido` es el veredicto del grafo (P1/P2).
 - `motivos_no_exportable` explica qué falta: `sin_responsable`, `balance_incumplido`,
   `hallazgos_error`, `sin_datos`, `checklist_falla` (si un punto automático falla), etc.
 - UI: los botones de exportación están deshabilitados mientras no se cumpla `valido && exportable`

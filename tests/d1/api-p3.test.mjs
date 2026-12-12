@@ -276,7 +276,7 @@ describe('API-P3 §1.2 · candado de exportación y motivos', () => {
     }
   });
 
-  test('sin frontera_sistema: punto 1 falla y motivo checklist_falla (grafo sigue válido)', async () => {
+  test('H-01 checklist-only falla (sin frontera): grafo válido pero exportable=false y motivo checklist_falla', async () => {
     const proyecto = await crearProyecto('QA-P3 Checklist', { frontera_sistema: null });
     try {
       const cap = await crearBloque(proyecto.id, { codigo: 'CAP-01', cat_bloque: 1, nombre_bloque: 'Toma de red municipal' });
@@ -296,8 +296,11 @@ describe('API-P3 §1.2 · candado de exportación y motivos', () => {
 
       const respuesta = await verificar(proyecto.id);
       assertStatus(respuesta, 200, 'verificar sin frontera');
+      // El grafo sigue siendo válido; el candado P3 lo cierra el checklist.
       assert.equal(respuesta.json.valido, true);
+      assert.equal(respuesta.json.exportable, false);
       assert.equal(respuesta.json.checklist.find((punto) => punto.numero === 1).estado, 'falla');
+      assert.equal(respuesta.json.checklist.find((punto) => punto.numero === 10).estado, 'pasa');
       const motivos = respuesta.json.motivos_no_exportable;
       assert.ok(motivos.some((motivo) => motivo.codigo === 'checklist_falla'));
     } finally {
