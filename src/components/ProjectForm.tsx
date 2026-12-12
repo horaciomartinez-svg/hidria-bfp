@@ -66,7 +66,7 @@ function validar(formulario: Formulario): Errores {
   const errores: Errores = {}
 
   const empresa = formulario.empresa.trim()
-  if (!empresa) errores.empresa = 'La empresa es obligatoria (R-13).'
+  if (!empresa) errores.empresa = 'La empresa es obligatoria (API-P1 §2).'
   else if (empresa.length > 200) errores.empresa = 'Máximo 200 caracteres.'
 
   if (formulario.planta.trim().length > 200) {

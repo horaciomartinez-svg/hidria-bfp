@@ -414,7 +414,7 @@ export function BlocksTable({ proyectoId, bloques, onRefrescar }: Props) {
                           </span>
                         ) : (
                           <span className="text-xs text-slate-400">
-                            — (solo si Δ% &lt; 5)
+                            — (solo si |Δ%| &lt; 5)
                           </span>
                         )}
                       </td>
