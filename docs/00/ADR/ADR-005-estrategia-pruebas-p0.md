@@ -221,3 +221,120 @@ npm run test:e2e       # requiere `npx playwright install chromium` la 1.ª vez
   abierto); `--binding BFP_API_TOKEN=<token>` expone el token (modo bearer).
 - Dos instancias de `pages dev` concurrentes sobre el mismo `--persist-to`
   arrancan y responden (verificado en el entorno Windows del workspace).
+
+---
+
+# Actualización P1 — captura, fixtures del Instructivo y verificación
+
+- **Fecha:** 2026-12-12 · **Estado:** aceptado · **Ámbito:** fase P1
+- **Contrato:** [`docs/00/API-P1.md`](../API-P1.md) · **ADR:** ADR-007, ADR-008
+- La estrategia de P0 se conserva: las suites siguen sin framework adicional en
+  API/D1 (node:test), Playwright para navegador y D1 emulada por wrangler con
+  `--persist-to` limpio por corrida.
+
+## 7. Fixtures normativos del Instructivo
+
+- **Decisión:** las cifras de los tres ejemplos (`tests/fixtures/ejemplo1-quimica.json`,
+  `ejemplo2-maquiladora.json`, `ejemplo3-central.json`) son **las Tablas 3–5 del
+  Instructivo SRHDS** (§5–§7), sin corregir ni inventar valores:
+  10/11/10 bloques, 19/21/18 corrientes, 800/640/9 850 m³/d, cierre exacto por
+  bloque y global. Formato `{meta, proyecto, bloques, corrientes}`; las
+  corrientes referencian bloques por `origen_bloque`/`destino_bloque` (código)
+  para poder crearlos en dos fases.
+- Cada corriente medida declara `fuente_dato` (R-5). La excepción «agua
+  incorporada al producto» del Ejemplo 1 (96 m³/d de PRO-01, ADR-007 D5) se
+  declara como `salida_sistema` con `destino_texto: "Producto — agua incorporada"`;
+  los venteos del Ejemplo 3 y la evaporación/arrastre son `perdida_evap`; los
+  retiros de EVA-02 son `retiro_lodos`.
+- **Autocontrol:** `tests/support/fixtures.mjs` valida aritméticamente el
+  fixture antes de usarlo (referencias, tipos, rótulos, fuente, cierre por
+  bloque y global contra `meta`). Si una cifra se transcribe mal, falla con el
+  detalle antes de tocar la API; el revisor independiente audita los mismos
+  JSON contra el Instructivo.
+- Los mismos JSON los consumen D1 (`tests/support/fixtures.mjs`) y E2E
+  (`tests/e2e/support/fixtures.ts`): no hay cifras duplicadas.
+
+## 8. API/D1 en P1 (node:test, sin framework)
+
+- `tests/d1/api-p1.test.mjs` amplía la suite de P0 (que se mantiene) y corre en
+  serie con ella (`--test-concurrency=1`): comparten el mismo servidor y las
+  fixtures, así que se evita concurrencia entre archivos.
+- Cobertura: migración 0002, contador persistente/no reutilización, histórico
+  de códigos, `PREFIJO-00` rechazado, PUT/DELETE de bloques (código/categoría
+  inmutables) y de corrientes, cascada de corrientes al borrar bloque,
+  `fuente_dato`/`es_estimado`, caudal 0/negativo, rótulos R-7, reglas
+  EVA/producto/venteos, advertencias I-01/A-08, `/verificar` de los tres
+  fixtures, balance roto/justificado (|Δ%|, incluso negativo), recirculación y
+  `exportable` sin responsable.
+- **Evidencia de la migración 0002 sin SQL desde los tests:** tras aplicar las
+  migraciones, `scripts/test-d1.mjs` vuelca el esquema real con
+  `wrangler d1 execute ... --json` (tablas, columnas de `bfp_corrientes`,
+  `bfp_contadores_codigo` y `bfp_codigos_historicos`, y `d1_migrations`) a
+  `.wrangler/test-state-schema.json`; `BFP_TEST_SCHEMA_FILE` lo expone a la
+  suite. El runner sigue hablando solo HTTP contra la API. El backfill desde
+  datos de P0 se verificó al aplicar 0002 sobre la base remota existente
+  (evidencia de arquitecto-d1); en CI la base nace limpia.
+- Los tests siguen fijando el contrato: status y campos exactos; un fallo es un
+  hallazgo que se reporta, no se «ablanda» la aserción.
+
+## 9. Unitarias con Vitest (P1)
+
+- `vitest.config.ts` (environment `node`, `include tests/unit/**/*.test.ts`) y
+  script `npm run test:unit`; el job `d1-tests` lo ejecuta después de
+  `npm run test:d1`.
+- `tests/unit/bfpUnits.test.ts`: catálogo, factores exactos (1 L/s = 86.4,
+  m³/h = 24, gpm = 5.45099296896), normalización `m³/d → m3/d`, redondeo a 6
+  decimales, validación de caudales.
+- `tests/unit/bfpGraph.test.ts`: 6 columnas fijas y orden por código; los tres
+  fixtures (800/640/9 850, Δ=0); estados `ok/justificado/incumplido`; Δ%=0/2/5;
+  excepción producto y EVA; recirculación una sola vez; A-03 (ciclo sin
+  sumidero); advertencias I-01/A-08; `exportable` sin responsable.
+- Se importan las entidades de `src/lib/api.ts` para construir filas como las
+  de D1; no se replica la lógica del Worker (una sola fuente: `bfpGraph.ts`).
+- **Descartado:** duplicar la suite de balance en Vitest y en node:test para el
+  mismo cálculo; Vitest cubre el módulo puro y node:test la integración.
+
+## 10. E2E de los tres ejemplos y captura manual
+
+- `tests/e2e/p1-captura.spec.ts` carga cada fixture **por API** (mismos JSON),
+  abre `/editar/:id/bloques` y `/editar/:id/corrientes`, verifica el número de
+  filas, que el caudal canónico m³/d es visible y que el panel «Validación del
+  BFD» muestra `BFD válido`, balance global y una fila por bloque (Δ=0).
+- Escenario de captura manual: `/nuevo` → alta de proyecto → alta de bloque
+  (código autogenerado) → dos corrientes (entrada externa y pérdida) → el panel
+  queda válido y exportable. Todo se limpia por `DELETE` del proyecto en
+  `finally`.
+- Se mantiene el smoke de P0 (`tests/e2e/smoke.spec.ts`). Configuración:
+  `webServer` = `node scripts/serve-local.mjs` (puerto 8788,
+  `.wrangler/e2e-state`, `reuseExistingServer` solo local, `gracefulShutdown`
+  SIGTERM en POSIX; en Windows Playwright mata el árbol).
+- `tests/e2e/support/fixtures.ts` centraliza la carga por API y el borrado;
+  las expectativas de conteo/caudal se derivan del propio fixture.
+
+## 11. Criterios de aceptación P1 (`d1-tests` + `test:unit` + `e2e`)
+
+1. `npm run test:d1` en verde: suite P0 + P1 (≥30 tests Worker/D1; objetivo 45+)
+   sobre D1 local migrada 0001+0002.
+2. `npm run test:unit` en verde: bfpUnits + bfpGraph (Vitest, environment node).
+3. `npm run test:e2e` en verde: smoke P0 + los 3 fixtures + captura manual.
+4. Sin secretos ni credenciales de Cloudflare; sin Supabase/HIDRIA.
+5. Sin dependencia de orden: las suites D1 comparten estado por diseño pero se
+   ejecutan en serie y limpian sus fixtures; cada describe es idempotente.
+6. Reproducible en Windows y ubuntu-latest (Node 22 en CI), y en local con
+   `npx playwright install chromium` una sola vez.
+
+## 12. Riesgos P1 añadidos
+
+- **Acoplamiento a la UI:** los E2E dependen de rutas (`/editar/:id/bloques`,
+  `/editar/:id/corrientes`), labels y textos del panel de validación (ADR-008
+  G2/G3). Un rediseño de P2 debe actualizar los selectores junto con la UI.
+- **Tiempo de la suite:** cargar los 3 fixtures por API añade ~30 peticiones
+  por ejemplo y el arranque de wrangler; los timeouts de readiness (120/240 s)
+  y `timeout: 60 s` por test dejan margen suficiente en runners lentos.
+- **Fixtures y revisor:** cualquier cambio en los JSON debe mantener la
+  auditoría aritmética del revisor (ADR-008 G4); los tests de integridad de
+  `tests/support/fixtures.mjs` fallan si el cierre por bloque/global se rompe.
+- **Balance negativo:** la justificación aplica a |Δ%| (también Δ negativo),
+  ratificado 2026-12-12; los tests cubren el caso simétrico con global cerrado.
+- **`-00`:** los códigos válidos son `01–99`; el explícito `PREFIJO-00` se
+  prueba como 400 y `/verificar` lo marcaría RB-BFP-2 si estuviera persistido.

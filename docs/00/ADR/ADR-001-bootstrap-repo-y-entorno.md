@@ -36,19 +36,21 @@
    Como la raíz es el repo, se excluye explícitamente en `.gitignore` (nunca se
    añade, ni con `git add -A`). No se copia a ramas, artefactos ni prompts. El
    archivo `.env.example` documenta las variables sin valores.
-4. **D1 sin IDs en el repo:** el `wrangler.toml` declara el binding
-   `DB` → `database_name = "bfp-db"` **sin** `database_id`/`account_id`. Wrangler
-   resuelve la base por nombre contra la cuenta autenticada (verificado:
-   `wrangler d1 execute bfp-db --remote` funciona). Los IDs reales siguen en
-   `.env` para operaciones de despliegue (P4), donde se pasará un config generado
-   en tiempo de ejecución fuera del árbol versionado si hace falta.
+4. **D1 con `database_id` literal (enmienda 2026-12-12):** decisión original de P0: el
+   `wrangler.toml` declaraba `DB` → `database_name = "bfp-db"` **sin** `database_id` ni
+   `account_id`, resolviendo por nombre. El responsable ratificó el 2026-12-12 que el
+   `database_id` literal es aceptable y **debe permanecer** (Cloudflare Pages lo exige
+   en el build y no es un secreto); ver «Actualización 2026-12-12 — enmienda
+   database_id» al final. `account_id` sigue fuera del repo.
 5. **CI sin secretos de Cloudflare:** los jobs `d1-tests` y `e2e` usan D1 local
    (emulado por wrangler/miniflare), por lo que no requieren credenciales.
 
 ## Consecuencias
 
-- No hay credenciales ni IDs de Cloudflare en el repositorio; el ruleset permanece
-  intacto y el flujo de PR es el único camino a `main` desde el segundo commit.
+- No hay credenciales de Cloudflare en el repositorio. El `database_id` de D1 es un
+  identificador público exigido por Pages (enmienda 2026-12-12); `account_id` y cualquier
+  token siguen fuera del repo. El ruleset permanece intacto y el flujo de PR es el único
+  camino a `main` desde el segundo commit.
 - El bootstrap deja un primer commit en `main` con solo documentación. La rama
   auxiliar `bootstrap` se eliminó al corregir H-01 (ver «Actualización» abajo).
 - Si en P4 se despliega a Pages, el ID de D1 se inyectará por entorno
@@ -84,3 +86,21 @@ sin tocar código):
 
 Este ADR se corrige porque el estado documentado originalmente (ruleset protegiendo
 `main`) no era cierto en el remoto; el código y los tests no requirieron cambios.
+
+## Actualización 2026-12-12 — enmienda `database_id` (ratificación del responsable)
+
+**Decisión ratificada:** el `database_id` de D1 en `wrangler.toml` **es aceptable y
+DEBE permanecer** (Cloudflare Pages lo exige literal en el build; no es un secreto).
+No se revierte a `.env`, no se interpola y no se elimina.
+
+Implementación en P1:
+
+- `wrangler.toml` conserva `database_id = "…"` (el commit `9ab1f79`, «Add database_id
+  to wrangler.toml configuration», ya lo había introducido por PR). Se corrigen los
+  comentarios del archivo, que aún decían «NO contiene database_id».
+- `account_id` y los tokens (`BFP_API_TOKEN`, `GITHUB_TOKEN`) siguen fuera del repo;
+  `.env` continúa gitignored y no versionado.
+- Se actualiza ADR-002 en consecuencia y se registra en el reporte P1 (corrección de
+  la decisión D4 de este ADR).
+- Consecuencia operativa: el build de Pages puede usar el ID literal sin secretos de
+  CI; los jobs `d1-tests`/`e2e` siguen usando D1 local emulado.

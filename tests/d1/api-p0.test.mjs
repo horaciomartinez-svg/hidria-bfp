@@ -235,6 +235,7 @@ describe('API-P0 §4 · smoke obligatorio (proyecto, bloques, corrientes, persis
     assert.ok(estado.alm?.id, 'respuesta sin bloque.id para ALM-01');
 
     // 4) Corriente de entrada externa: 10 l/s → 864 m3/d.
+    // P1: un dato medido exige fuente_dato (R-5).
     const respuestaEntrada = await crearCorriente(proyecto.id, {
       tipo: 'entrada_externa',
       origen_bloque_id: null,
@@ -243,6 +244,7 @@ describe('API-P0 §4 · smoke obligatorio (proyecto, bloques, corrientes, persis
       caudal: 10,
       unidad: 'l/s',
       es_estimado: false,
+      fuente_dato: 'Medidor de la toma de red municipal (P0)',
     });
     assertStatus(respuestaEntrada, 201, 'POST /api/proyectos/:id/corrientes (10 l/s)');
     estado.entrada = respuestaEntrada.json?.corriente;
@@ -256,6 +258,7 @@ describe('API-P0 §4 · smoke obligatorio (proyecto, bloques, corrientes, persis
       caudal: 864,
       unidad: 'm3/d',
       es_estimado: false,
+      fuente_dato: 'Medidor de salida de captación (P0)',
     });
     assertStatus(respuestaSalida, 201, 'POST /api/proyectos/:id/corrientes (864 m3/d)');
     estado.salida = respuestaSalida.json?.corriente;
@@ -432,6 +435,7 @@ describe('API-P0 §3 · validaciones (400), 404 y DELETE en cascada', () => {
       destino_bloque_id: estado.bloqueId,
       caudal: 5,
       unidad: 'm3/d',
+      fuente_dato: 'Medidor de prueba (ids ajenos)',
     });
     assertStatus(respuesta, 400, 'POST corriente (bloque de otro proyecto)');
     assertErrorJson(respuesta, 'validación de ids del mismo proyecto');
@@ -462,6 +466,7 @@ describe('API-P0 §3 · validaciones (400), 404 y DELETE en cascada', () => {
       destino_bloque_id: bloqueId,
       caudal: 1,
       unidad: 'm3/d',
+      fuente_dato: 'Recibo de agua de prueba (cascada)',
     });
     assertStatus(respuestaCorriente, 201, 'POST corriente (fixture cascada)');
 

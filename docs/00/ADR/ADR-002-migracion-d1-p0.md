@@ -1,10 +1,13 @@
 # ADR-002 — Migración D1 de la fase P0 (`bfp-db`)
 
-- **Fecha:** 2026-12-11
+- **Fecha:** 2026-12-11 · **Actualizado:** 2026-12-12 (P1: enmienda `database_id` y
+  migración 0002 — ver §9)
 - **Estado:** aceptado
 - **Decisor:** `arquitecto-d1` · **Revisión:** supervisor (`lead`), `revisor-especificaciones`
-- **Ámbito:** `migrations/0001_init.sql`, `wrangler.toml` · fase P0 · base D1 `bfp-db`
-- **Normativa:** `docs/00/Arquitectura_BFP_OHI.md` §4.2, §4.2b, §4.5 · `docs/00/API-P0.md` · ADR-001
+- **Ámbito:** `migrations/0001_init.sql`, `migrations/0002_contadores_y_fuente_dato.sql`,
+  `wrangler.toml` · fases P0 y P1 · base D1 `bfp-db`
+- **Normativa:** `docs/00/Arquitectura_BFP_OHI.md` §4.2, §4.2b, §4.5 · `docs/00/API-P0.md` ·
+  `docs/00/API-P1.md` · ADR-001 · ADR-007
 
 ## 1. Contexto
 
@@ -225,3 +228,105 @@ ve las tres tablas, que es exactamente el flujo de `scripts/lib/local-server.mjs
   queda inmutable a partir de su aplicación (ADR-002 §3).
 - El reporte de la fase debe incluir la salida de verificación remota (arriba) como
   prueba de que el D1 de producción quedó alineado.
+
+---
+
+## 9. Actualización 2026-12-12 — enmienda `database_id` y migración 0002 (P1)
+
+> Se añade al histórico; no se reescriben las secciones 1–8. Las afirmaciones de
+> §4/§5 sobre «sin `database_id`» quedan **superadas por ratificación** del
+> responsable (ADR-001, «Actualización 2026-12-12»; ADR-007 §D6).
+
+### 9.1 `database_id` literal: decisión vigente
+
+- `wrangler.toml` **mantiene** `database_id = "…"` (introducido en el commit
+  `9ab1f79`) además de `database_name = "bfp-db"` y `migrations_dir`. Cloudflare
+  Pages lo exige literal en el build y es un identificador público de recurso, no
+  un secreto; **DEBE permanecer**. No se revierte a `.env` ni se interpola.
+- `account_id`, `BFP_API_TOKEN`, `GITHUB_TOKEN` y `.env` siguen fuera del
+  repositorio; los jobs `d1-tests`/`e2e` siguen usando D1 local emulado, sin
+  credenciales.
+- Se corrigió el comentario de cabecera de `wrangler.toml`, que aún decía «NO
+  contiene database_id».
+- Nota operativa: wrangler 4.173.1 (instalado en P1) usa el `database_id` como
+  clave del estado local y muestra el id al ejecutar `--local`; `--local` y
+  `--persist-to` siguen sin tocar la base remota.
+
+### 9.2 Migración 0002 — `migrations/0002_contadores_y_fuente_dato.sql`
+
+**Aditiva**: no edita ni recrea `0001_init.sql`; las tres tablas de P0 se
+conservan (solo se añade una columna). Contenido:
+
+| Objeto | Definición | Norma |
+|---|---|---|
+| `bfp_corrientes.fuente_dato` | `TEXT` (nullable; la obligatoriedad condicional la valida el Worker) | R-5 / ADR-007 D-05; API-P1 §4.2 |
+| `bfp_contadores_codigo` | PK `(proyecto_id, prefijo)`; `CHECK prefijo IN ('CAP','ALM','PRE','PRO','TRA','EVA')`; `ultimo_consecutivo INTEGER NOT NULL DEFAULT 0 CHECK (… BETWEEN 0 AND 99)`; FK `proyecto_id → bfp_proyectos(id) ON DELETE CASCADE` | R-9 / A-14 / ADR-007 D2 |
+| `bfp_codigos_historicos` | PK `(proyecto_id, codigo)`; `creado_en TEXT NOT NULL DEFAULT (datetime('now'))`; FK `proyecto_id → bfp_proyectos(id) ON DELETE CASCADE` | R-9 / ADR-007 D2 |
+| Backfill | histórico = todos los códigos vivos (`INSERT OR IGNORE`); contadores = `MAX(consecutivo)` por proyecto/prefijo (`UPSERT` con `MAX` para no retroceder) — **idempotente** | ADR-007 D1.4 |
+
+No se añaden índices: las PK compuestas ya tienen `proyecto_id` como prefijo
+izquierdo (patrón de acceso de la API y de la cascade); `fuente_dato` no se filtra
+en P1. `punto_medicion` sigue diferido (ADR-007 D1.1).
+
+### 9.3 Contrato del contador verificado (evidencia para el Worker)
+
+Probado con un Worker desechable en `.tmp` (D1 emulada por wrangler, `batch()` real;
+directorio eliminado al terminar) y con `wrangler d1 execute`:
+
+1. **Patrón de ADR-007 D2** — `batch([INSERT OR IGNORE, UPDATE +1, SELECT])` sobre
+   prefijo nuevo devuelve `[[],[],[{"ultimo_consecutivo":1}]]`; la segunda reserva
+   devuelve `2`.
+2. **RETURNING soportado por D1** — `UPDATE … RETURNING ultimo_consecutivo` dentro
+   de `batch()` devuelve el valor nuevo (`[{"ultimo_consecutivo":1}]`) sin el
+   `SELECT` extra, tanto en local como en remoto (probado remoto con un UPDATE
+   no-op `… WHERE 0 RETURNING …`: responde `results: []`, `rows_written: 0`).
+   También funciona el patrón de una sola sentencia
+   `INSERT … ON CONFLICT(proyecto_id, prefijo) DO UPDATE SET ultimo_consecutivo =
+   ultimo_consecutivo + 1 RETURNING ultimo_consecutivo`, que es atómico por sí mismo.
+3. **Batch transaccional** — un batch con `UPDATE +50` seguido de otro que viola el
+   `CHECK` (100) falla con `D1_ERROR: CHECK constraint failed` y **revierte todo**:
+   el contador quedó en su valor previo (6), no en 56 ni 100. El Worker debe
+   capturar ese error al llegar a 99 y devolver `400 datos_invalidos` (API-P1 §3.3).
+4. **Código explícito** — `INSERT OR IGNORE` en histórico + `INSERT OR IGNORE` del
+   contador + `UPDATE … MAX(ultimo_consecutivo, NN)`: con contador 2 y `PRO-20`
+   queda en 20; la siguiente reserva autogenerada utiliza 21.
+5. **Borrar bloque no decrementa** el contador ni borra el histórico: tras borrar
+   `CAP-03` el contador `CAP` siguió en 5 y `CAP-03` permaneció en histórico.
+6. **Borrar proyecto limpia contadores e histórico** por cascada (verificado:
+   `0/0` para el proyecto borrado).
+7. La implementación de `functions/_lib/repositorio.ts` ya usa estos patrones
+   (`reservarCodigoAutogenerado` con batch + `UPDATE … WHERE ultimo_consecutivo < 99`
+   + `SELECT`; `crearBloqueConCodigo` con `INSERT OR IGNORE`/`MAX` e histórico en el
+   mismo batch), coherente con el esquema de esta migración.
+
+### 9.4 Aplicación local y remota (2026-12-12)
+
+- **Local** (`npx wrangler d1 migrations apply bfp-db --local`, wrangler 4.173.1):
+  aplicó `0001_init.sql` (10 comandos) y `0002_contadores_y_fuente_dato.sql`
+  (6 comandos) sobre estado limpio; `migrations list --local` → al día.
+- **Remoto** (`--remote`): `0002_contadores_y_fuente_dato.sql` →
+  `Executed 6 commands in 1.48ms`, ✅; `migrations list --remote` → al día;
+  `d1_migrations` remoto contiene `0001_init.sql` y `0002_contadores_y_fuente_dato.sql`.
+- **Esquema remoto verificado**: `pragma table_info(bfp_corrientes)` termina en
+  `fuente_dato TEXT`; `bfp_contadores_codigo` (`proyecto_id` pk1, `prefijo` pk2,
+  `ultimo_consecutivo`), `bfp_codigos_historicos` (`proyecto_id` pk1, `codigo` pk2,
+  `creado_en`); `pragma foreign_key_list` → `bfp_proyectos(id) ON DELETE CASCADE`.
+  Backfill remoto vacío (0 contadores / 0 histórico) porque la base no tenía datos.
+- **`_cf_KV`**: tabla interna de D1 (no la crea esta migración) que apareció en el
+  remoto; no es consultable por el usuario (`SQLITE_AUTH`, code 7500). No forma
+  parte del esquema y debe ignorarse en las verificaciones.
+
+### 9.5 Riesgos y pendientes actualizados
+
+1. ~~Borrado de bloque con corrientes (P0 §7.1)~~ **resuelto en P1 sin migración**:
+   el Worker borra primero las corrientes en un batch (ADR-007 D3); las FKs
+   `origen_bloque_id`/`destino_bloque_id` siguen sin acción de borrado, por lo que
+   cualquier borrado de bloque debe hacerlo el Worker en el mismo batch.
+2. ~~No reutilización de códigos (P0 §7.2)~~ **resuelto por 0002**.
+3. `justificacion_balance` ya existe y se usa en P1 (verificación/edición); sin
+   cambio de esquema.
+4. Consecutivo 99: el Worker bloquea con 400 y el `CHECK` de SQL impide el 100
+   (defensa en profundidad).
+5. `bfp_disenos` (P2) entrará como migración `0003`; no toca 0001/0002.
+6. `database_id` queda como identificador público versionado; el riesgo de filtrar
+   credenciales sigue limitado a `account_id`/tokens, que no están en el repo.

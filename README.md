@@ -19,11 +19,14 @@ npm run dev            # frontend Vite
 npm run build          # build de producción
 npm run lint           # ESLint
 npm run test:d1        # migraciones D1 locales + smoke test de la API
-npm run test:e2e       # Playwright (smoke)
+npm run test:unit      # tests unitarios (Vitest)
+npm run test:e2e       # Playwright (smoke + flujos)
 ```
 
-La base D1 `bfp-db` se declara en `wrangler.toml`; `CLOUDFLARE_DATABASE_ID` y
-`CLOUDFLARE_ACCOUNT_ID` se toman del entorno (`.env` local, jamás commiteado).
+La base D1 `bfp-db` se declara en `wrangler.toml` con su `database_id` literal: es un
+identificador público que Cloudflare Pages exige en el build y **debe permanecer**
+(enmienda ADR-001; no es un secreto). `CLOUDFLARE_ACCOUNT_ID` y los tokens
+(`BFP_API_TOKEN`) siguen fuera del repo, en `.env` local (jamás commiteado).
 
 ## Seguridad
 

@@ -80,6 +80,18 @@ export function leerNumeroNoNegativo(valor: unknown, campo: string): number {
   return numero;
 }
 
+/** Número obligatorio finito y **> 0** (A-13/RB-BFP-5: «sin cifras no hay bloque»). */
+export function leerNumeroPositivo(valor: unknown, campo: string): number {
+  const numero = leerNumeroNoNegativo(valor, campo);
+  if (numero === 0) {
+    throw errorCampo(
+      campo,
+      "debe ser mayor que 0 (RB-BFP-5: sin cifras no hay bloque)",
+    );
+  }
+  return numero;
+}
+
 /** Booleano con `default`; acepta `true/false`, `0/1` y `"true"/"false"/"1"/"0"`. */
 export function leerBooleano(
   valor: unknown,

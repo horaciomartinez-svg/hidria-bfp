@@ -2,8 +2,9 @@
 
 - **Fecha:** 2026-12-11
 - **Autor:** revisor-especificaciones · bfp_coding_team
-- **Decisor:** supervisor (lead) — **estado: RATIFICADO el 2026-12-11 como registro
-  normativo** (las resoluciones R-1…R-9 quedan como propuestas para el inicio de P1)
+- **Decisor:** supervisor (lead) y responsable — **estado: registro normativo RATIFICADO**
+  (2026-12-11) y **resoluciones R-1…R-9 e interpretaciones A-01…A-14 ratificadas por el
+  responsable el 2026-12-12 (vinculantes, no se reabren)**; implementación P1 en §10–§11
 - **Ámbito:** fase P0 (rama `p0/scaffold`) y planificación P1–P4
 - **Norma de precedencia:** DA-BFP-1 (Arquitectura §2) y TEAM.md §4 — *ante discrepancia de
   contenido o dibujo, manda el Instructivo SRHDS*.
@@ -244,6 +245,7 @@ aplica DA-BFP-1 y requiere ratificación del supervisor (R-1…R-9, §7).
 |---|---|---|---|---|
 | A-01 | **Venteos y vapor** del ciclo agua-vapor: el Instructivo los trata como pérdida atmosférica (Ej. 3, Tabla 5 p. 11: «Venteos y vapor 84»), pero el catálogo de `tipo` sólo tiene `perdida_evap` («evaporación y arrastre») | Inst. §4.2 p. 7 (pérdidas hacia la atmósfera hacia arriba); §7 p. 11; Arq. §4.2 DDL catálogo | Interpretar `perdida_evap` como **toda salida atmosférica** (evaporación, arrastre, venteos, vapor) y usar `destino_texto` para precisar («Atmósfera — venteos y vapor»); dibujar hacia arriba. No cambiar el CHECK; no añadir tipos en v1.0 | P1 validación / P2 dibujo |
 | A-02 | **Bloques EVA como terminales**: los ejemplos tienen EVA-01 (descarga) y EVA-02 (lodos) como bloques con entrada y **una salida externa**; EVA-02 recibe de TRA y, en el Ej. 3, también de PRE-01 | Inst. §2.1 p. 4 (cat. 6 = salidas del sistema); §5–§7 Tablas 3–5; Arq. RB-BFP-11, §6.1.3 | `salida_sistema` sólo puede originarse en `cat_bloque=6` (así se hace cumplir RB-BFP-11); el retiro de lodos de EVA-02 se modela `retiro_lodos` (flecha hacia abajo, `destino_texto` = «Retiro a confinamiento autorizado»); EVA puede recibir corrientes internas de cualquier categoría. Validarlo en P1 | P1 validación / P2 dibujo |
+| A-02b | **Excepción «agua incorporada al producto»**: el Instructivo (Ej. 1, Tabla 3, p. 8) hace salir 96 m³/d de **PRO-01 (cat. 4)** como salida del sistema; la regla general A-02 («salida_sistema sólo desde EVA»), aplicada literalmente, **rechazaría un ejemplo normativo** | Inst. §5 p. 8 Tabla 3 («Agua incorporada al producto 96»; cierre 300 = 96 + 24 + 180); §4.1 p. 7 (todas las salidas se dibujan); glosario p. 13; Arq. RB-BFP-11; ADR-007 D5 | `salida_sistema` desde categoría ≠ 6 se acepta **sólo** si `destino_texto` declara producto/agua incorporada (`/producto\|incorporad[oa]s?/i`); en cualquier otro caso → 400. Cuenta como salida del bloque y del sistema, **nunca** como pérdida atmosférica. Ratificada 2026-12-12; contrato en API-P1 §4.4 | P1 validación / P2 dibujo |
 | A-03 | **«El último bloque es siempre una evacuación»** en grafos ramificados: ¿qué es «último» si hay varias ramas? | Inst. §8.2 p. 13; Arq. RB-BFP-11 | Interpretación: **todo camino que continúe por bloques termina en categoría 6**; las flechas terminales externas (pérdida, producto) no cuentan como bloque final. Implementarlo en la verificación de P1/P3 | P1/P3 |
 | A-04 | **Denominador del 5 %** del balance | Inst. §3.5 p. 6, §8.1-6 p. 12; Arq. RB-BFP-6 | Δ% = valor absoluto de (Σentradas − Σsalidas) / Σentradas × 100; si Σentradas = 0, el bloque falla (RB-BFP-5); justificación obligatoria cuando 0 < Δ < 5 %; Δ ≥ 5 % rojo. Documentar en `bfpGraph` y en sus tests | P1 |
 | A-05 | **Factores de conversión no normados**: el Instructivo sólo fija 1 L/s = 86.4 m³/d; el catálogo añade m³/h y gpm | Inst. §4.2 p. 7; Arq. DA-BFP-6; API-P0 §3 | Adoptar **galón estadounidense** (3.785411784 L ⇒ 5.45099296896 m³/d) y m³/h = 24; `caudal_m3d = round(caudal × factor, 6)`; rotular «galón EE. UU.» en la UI. Tests en P1 | P1 |
@@ -314,6 +316,11 @@ ratificada debe quedar registrada la decisión alternativa y su consecuencia nor
 aceptar la desviación de §3.7 en el reporte de cierre). Este ADR se actualizará con el estado
 final de cada R antes de implementar la materia correspondiente.
 
+**Actualización 2026-12-12:** el responsable ratificó R-1…R-9 y A-01…A-14 (vinculantes, no
+se reabren). La implementación P1 de cada una se registra en §10 y la excepción normativa
+«agua incorporada al producto» (A-02b) en §11. Las resoluciones diferidas a P3/P4 siguen
+siendo obligaciones normativas, no deuda opcional.
+
 ---
 
 ## 8. Impacto en el dictamen P0
@@ -352,10 +359,107 @@ final de cada R antes de implementar la materia correspondiente.
 
 ---
 
-## 10. Control de cambios
+## 10. Ratificación del responsable (2026-12-12) e implementación en P1
+
+El **2026-12-12** el responsable **ratificó R-1…R-9 y A-01…A-14** como decisiones
+vinculantes (no se reabren) y ordenó además: (i) mantener el `database_id` literal en
+`wrangler.toml` (enmienda ADR-001; no revertir a `.env`; `account_id` sigue fuera del repo) y
+(ii) corregir H-03, H-04 y H-06 en P1. Esta sección registra la implementación de cada
+decisión con su contrato/ADR de referencia; la comprobación de que el código la cumple es
+materia del dictamen P1.
+
+### 10.1 Resoluciones R-1…R-9
+
+| R | Decisión ratificada | Implementación P1 (referencia) | Estado en P1 |
+|---|---|---|---|
+| R-1 | `unidad` = unidad de **captura**; el documento/BD siempre m³/d | API-P1 §2 (`unidad` no se usa para dibujar); ADR-008 G3 (`ProjectForm` con nota); rotulado del BFD en m³/d es P2 | implementada en contrato y UI de captura; rotulado P2 |
+| R-2 | PDF + JSON exportables son requisito de v1.0 (P3/P4), no roadmap | API-P1 §6 los excluye de P1; ADR-007 D7; Arquitectura §7/§9/§10 | **diferida a P3/P4 (obligatoria)** |
+| R-3 | Export/imprimir la tabla de entradas y salidas por bloque | ADR-008 G2 define sólo el panel «Validación del BFD» de P1 (subconjunto); el export es P3/P4 | **diferida a P3/P4 (obligatoria)** |
+| R-4 | `responsable` obligatorio para que el BFD sea exportable | API-P1 §2 y §5.2: `exportable = valido && responsable`; ADR-007 D7; el candado definitivo es P3 | implementada en P1 como bandera `exportable` |
+| R-5 | Añadir `fuente_dato` (y `punto_medicion` opcional) en migración 0002 | Migración 0002 (ADR-007 D1); API-P1 §4.2: obligatorio si `es_estimado=false`; `punto_medicion` diferido (ratificado como opcional) | implementada en P1 |
+| R-6 | `/verificar` con estados `pasa/falla/manual/no_aplica` y puntos manuales declarados | P1 implementa el subconjunto de balance/reglas (ADR-007 D7, ADR-008 G2); checklist completo con estados manuales es P3 | implementación parcial P1; completa P3 |
+| R-7 | Rótulo obligatorio de corrientes externas | API-P1 §4.3: `origen_texto` en entradas externas; `destino_texto` en salidas/pérdidas/retiros | implementada en P1 |
+| R-8 | Conteo de palabras 2–5 como **aviso**, no bloqueo (siglas válidas) | API-P1 §3.2; ADR-007 D3: `advertencias` con código `I-01`, nunca 400 | implementada en P1 |
+| R-9 | Contador persistente de códigos (no reutilización) | API-P1 §3.3; ADR-007 D1/D2: `bfp_contadores_codigo` + `bfp_codigos_historicos`, batch transaccional, histórico permanente | implementada en P1 |
+
+### 10.2 Interpretaciones A-01…A-14 (y A-02b)
+
+| A | Decisión ratificada | Implementación P1 / fase |
+|---|---|---|
+| A-01 | `perdida_evap` = **toda** salida atmosférica (evaporación, arrastre, venteos, vapor); `destino_texto` precisa | API-P1 §4.3; ADR-007 D4. Fixture Ej. 3 modela «Venteos y vapor» como `perdida_evap` |
+| A-02 | `salida_sistema` y `retiro_lodos` sólo desde categoría 6 (EVA); EVA puede recibir corrientes internas de cualquier categoría | API-P1 §4.3; ADR-007 D4 |
+| A-02b | **Excepción «agua incorporada al producto»** (ver §11) | API-P1 §4.4; ADR-007 D5; ratificada 2026-12-12 |
+| A-03 | Todo camino que continúe por bloques termina en EVA o en salida atmosférica | `bfpGraph` (ADR-007 D7, ADR-008 G1); verificación P1 |
+| A-04 | Δ% = \|Σentradas − Σsalidas\| / Σentradas × 100; sin entradas ⇒ incumplido | API-P1 §5.2; ADR-007 D7; tests de `bfpGraph` P1 |
+| A-05 | Factores 1 / 86.4 / 24 / 5.45099296896 (galón EE. UU.); redondeo a 6 decimales | API-P1 §4.2; `src/lib/bfpUnits.ts` (P0) sin cambios |
+| A-06 | v1.0 no convierte volumen del periodo; el usuario convierte y declara `periodo` | ratificada; sin cambio de alcance P1 (mejora futura) |
+| A-07 | Código y nombre **dentro** del cuadro; disposición exacta es P2 | P1 sólo valida nombre/código; dibujo P2 |
+| A-08 | Entrada externa a categoría ≠ 1 ⇒ **advertencia**, no bloqueo | API-P1 §4.3; ADR-007 D3 |
+| A-09 | Encabezado + pie + columnas equivalen funcionalmente a la leyenda | P2 (rotulado del BFD) |
+| A-10 | Fecha impresa = emisión/exportación; versión = del proyecto | P2/P3 |
+| A-11 | Datos de categorías no modelados (punto de medición, volumen útil, permiso) fuera del mínimo; si se capturan, texto libre | P1 valida longitudes; P4 documentación |
+| A-12 | `estado_fisico` opcional, **nunca se dibuja** ni entra al balance/checklist | API-P1 §4.2; ADR-007 D4 |
+| A-13 | `caudal > 0` en corrientes (el CHECK del DDL admite ≥0 como cota) | API-P1 §4.2; ADR-007 D4; tests P1 |
+| A-14 | No reutilización de códigos eliminados | Implementada vía R-9 (misma maquinaria) |
+
+### 10.3 Correcciones H-03/H-04/H-06 y enmienda `database_id`
+
+| Orden del responsable | Implementación ordenada | Verificación |
+|---|---|---|
+| H-03: referencias v2.0 → v2.1 del documento rector | ADR-008 G5: corregir TEAM.md §2 y Arquitectura §11.1/§11.2 (sin tocar la sección histórica «Cambios v2.0»); reportes cerrados no se reescriben | dictamen P1: búsqueda de `v2.0` y revisión de citas |
+| H-04: type-check de `functions/**` | ADR-008 G5: `tsconfig.functions.json` + `tsc -p tsconfig.functions.json` dentro de `npm run build` | dictamen P1: `npm run build`, existencia/cobertura del tsconfig, CI |
+| H-06: SW precachea `/` (no `/index.html`) | ADR-008 G5: `public/sw.js` con `'/'` en `APP_SHELL` y fallback de navegación | dictamen P1: contenido de `public/sw.js` y e2e |
+| Enmienda ADR-001: `database_id` literal permanece | ADR-007 D6 / ADR-008 G6: se corrige la documentación de ADR-001/ADR-002; no se revierte a `.env`; `account_id` fuera del repo | dictamen P1: `wrangler.toml`, ADR-001/002 |
+
+---
+
+## 11. Excepción normativa «agua incorporada al producto» (A-02b)
+
+**Evidencia normativa.** Instructivo §5, Ejemplo 1 (p. 8), Tabla 3: `PRO-01 · Reactores de
+síntesis` recibe 300 m³/d de PRE-01 y entrega **96 m³/d de agua incorporada al producto**,
+24 m³/d evaporados y 180 m³/d a TRA-01; el propio Instructivo cierra `300 = 96 + 24 + 180`.
+§4.1 (p. 7) exige que **todas** las flechas de salida se dibujen, y el glosario (p. 13)
+define el agua incorporada al producto como «agua que forma parte del producto y sale del
+sistema sin ser descarga ni pérdida».
+
+**Conflicto.** La interpretación A-02, derivada de RB-BFP-11 («el último bloque del recorrido
+es siempre una evacuación»), restringe `salida_sistema` a bloques de categoría 6 (EVA).
+Aplicada literalmente, el caudal de 96 m³/d del Ejemplo 1 sería rechazado y un ejemplo
+normativo del propio Instructivo quedaría inválido. DA-BFP-1 (manda el Instructivo) obliga a
+resolver la contradicción a favor del Instructivo.
+
+**Resolución ratificada (2026-12-12) — A-02b.** `salida_sistema` desde un bloque que **no**
+es categoría 6 se acepta **sólo** si `destino_texto` declara producto/agua incorporada
+(patrón `/producto|incorporad[oa]s?/i`); en cualquier otro caso la API responde
+`400 datos_invalidos`. El agua incorporada al producto:
+
+1. cuenta como **salida del bloque** (balance: 300 = 96 + 24 + 180) y como salida del
+   sistema (balance global);
+2. se clasifica como `salida_sistema`, **nunca** como `perdida_evap` (no es atmósfera) ni
+   como `retiro_lodos` (no es residuo sólido);
+3. se dibuja en P2 por el borde derecho con rótulo de producto y caudal (p. ej.
+   «Producto — agua incorporada 96 m³/d»), sin alterar la categoría del bloque origen
+   (PRO-01 sigue en la columna 4);
+4. no autoriza salidas arbitrarias desde cualquier bloque: descargas y retiros siguen
+   exigiendo EVA, y las pérdidas atmosféricas siguen siendo `perdida_evap`.
+
+**Implementación.** `docs/00/API-P1.md` §4.4 (regla de aceptación/rechazo), ADR-007 D5
+(decisión), validación del Worker en P1 y fixture del Ejemplo 1; P2 dibujo; tests unitarios
+de aceptación/rechazo y E2E del fixture. El catálogo de tipos y la migración **no** cambian.
+
+**Verificación.** El dictamen P1 comprobará: (i) el fixture del Ejemplo 1 modela la corriente
+de 96 m³/d como `salida_sistema` desde PRO-01 con `destino_texto` de producto; (ii) `verificar`
+cierra el bloque y el global; (iii) una `salida_sistema` desde categoría ≠ 6 sin producto es
+rechazada con 400; (iv) los E2E usan el mismo fixture. Cualquier desviación se registrará como
+hallazgo con severidad en `docs/00/P1-dictamen.md`.
+
+---
+
+## 12. Control de cambios
 
 | Versión | Fecha | Autor | Cambio |
 |---|---|---|---|
 | 0.1 | 2026-12-11 | revisor-especificaciones | Borrador inicial para ratificación del lead (P0 en curso) |
 | 1.0 | 2026-12-11 | revisor-especificaciones | Ratificado por el supervisor como registro normativo; R-1…R-9 pendientes de decisión en P1; añadida referencia al dictamen P0 emitido sobre `6176d48` |
 | 1.1 | 2026-12-11 | revisor-especificaciones | Actualizada la referencia al dictamen P0 v1.1 (**SIN VETO** tras corrección verificada de H-01); contenido normativo sin cambios |
+| 1.2 | 2026-12-12 | revisor-especificaciones | **Ratificación del responsable (2026-12-12)** de R-1…R-9 y A-01…A-14 (vinculantes) e implementación P1 de cada una (§10); nueva excepción normativa «agua incorporada al producto» A-02b (§11); órdenes H-03/H-04/H-06 y enmienda `database_id` (§10.3) |
