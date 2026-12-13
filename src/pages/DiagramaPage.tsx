@@ -329,7 +329,7 @@ export default function DiagramaPage() {
         </Link>
       </div>
 
-      <Aviso tono="info" titulo="P3: verificación y exportación">
+      <Aviso tono="info" titulo="Verificación y exportación">
         El documento se exporta en el navegador: PNG 2112×1632, PDF carta apaisada con la tabla de
         entradas/salidas por bloque y JSON editable, todos con control documental RB-BFP-13. La
         exportación se habilita solo si el BFD es válido y exportable y están declarados los puntos

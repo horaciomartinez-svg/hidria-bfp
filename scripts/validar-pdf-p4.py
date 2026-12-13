@@ -11,6 +11,10 @@ Comprueba para cada ``ejemplo*.pdf`` de la carpeta indicada (por defecto
 - Unicode real en el texto extraído: ``Δ``, ``m³/d``, ``|Δ%|`` y acentos
   (``Página``/``Emisión``/``Período``), sin etiquetas ASCII «Delta» como única
   salida (fallback solo si faltara la fuente, que aquí no debe ocurrir);
+- **etiquetas del control documental y de la tabla completamente en español**
+  (H-08 residual): «Título», «Año base», «Período», «Versión», «Emisión»,
+  «Código · nombre», «exportación.» y sin las variantes ASCII
+  «Titulo/Anio base/Version/Emision/Codigo/exportacion»;
 - al menos 2 páginas con control documental + numeración «Página X de Y» y la
   tabla de entradas/salidas por bloque en las páginas de tabla.
 
@@ -97,6 +101,33 @@ def validar_pdf(ruta: Path) -> list[str]:
         errores.append("no aparece «m³/d» en el texto extraído")
     if not re.search(r"Página|Emisión|Período", completo):
         errores.append("no aparecen acentos (Página/Emisión/Período) en el texto extraído")
+
+    # H-08 residual: TODAS las etiquetas del control documental y de la tabla
+    # deben estar en español (Unicode), no en variantes ASCII.
+    etiquetas_unicode = [
+        "Título:",
+        "Año base:",
+        "Período:",
+        "Versión:",
+        "Emisión:",
+        "Código · nombre",
+        "exportación.",
+    ]
+    etiquetas_ascii = [
+        "Titulo:",
+        "Anio base:",
+        "Periodo:",
+        "Version:",
+        "Emision:",
+        "Codigo - nombre",
+        "exportacion.",
+    ]
+    for etiqueta in etiquetas_unicode:
+        if etiqueta not in completo:
+            errores.append(f"falta la etiqueta Unicode «{etiqueta}» (H-08 residual)")
+    for etiqueta in etiquetas_ascii:
+        if etiqueta in completo:
+            errores.append(f"aparece la etiqueta ASCII residual «{etiqueta}» (H-08 residual)")
 
     ultima = paginas[-1]
     if "exhaustividad del checklist es declarativa" not in ultima:

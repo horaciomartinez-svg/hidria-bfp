@@ -107,9 +107,9 @@ function svgSerializado(svg: SVGSVGElement, soloBfd = false): string {
 }
 
 /**
- * jsPDF usa Helvetica/WinAnsi: sustituye caracteres no representables para que
- * los encabezados de tabla no salgan corruptos (H-02). Acentos y m³ son WinAnsi
- * válidos y se conservan.
+ * Fallback ASCII de jsPDF/Helvetica cuando no se pudo cargar DejaVu (H-08):
+ * normaliza acentos, Δ y símbolos tipográficos para no corromper el PDF.
+ * Con DejaVu cargada (caso normal) no se aplica y las etiquetas van en español.
  */
 function sanitizarPdf(texto: string): string {
   const reemplazos: Record<string, string> = {
@@ -134,7 +134,12 @@ function sanitizarPdf(texto: string): string {
     '•': '-',
   }
   const reemplazado = texto.replace(/[Δδ≥≤→←—–“”«»‘’…×≈±•]/g, (caracter) => reemplazos[caracter] ?? '')
-  return reemplazado.replace(/[^\x20-\x7E\u00A0-\u00FF€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ]/g, '')
+  return reemplazado
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/³/g, '3')
+    .replace(/·/g, '-')
+    .replace(/[^\x20-\x7E]/g, '')
 }
 
 /** Rasteriza el SVG del BFD a PNG 2112×1632 con fondo blanco. */
@@ -363,10 +368,10 @@ export async function exportarPDF(
   const tituloDelta = unicode ? 'Δ m³/d' : 'Delta m³/d'
   const tituloPct = unicode ? '|Δ%|' : '|Delta %|'
   const columnas = [
-    { titulo: 'Codigo - nombre', ancho: 46 },
+    { titulo: 'Código · nombre', ancho: 46 },
     { titulo: 'Cat.', ancho: 12 },
-    { titulo: 'Entradas (origen - caudal)', ancho: 64 },
-    { titulo: 'Salidas (destino - caudal)', ancho: 64 },
+    { titulo: 'Entradas (origen · caudal)', ancho: 64 },
+    { titulo: 'Salidas (destino · caudal)', ancho: 64 },
     { titulo: 'Totales E / S', ancho: 22 },
     { titulo: tituloDelta, ancho: 16 },
     { titulo: tituloPct, ancho: 12 },
@@ -449,11 +454,11 @@ export async function exportarPDF(
   doc.setFontSize(7)
   doc.text(
     [
-      `Titulo: ${control.titulo}`,
+      `Título: ${control.titulo}`,
       `Empresa / planta: ${control.empresa}${control.planta ? ` / ${control.planta}` : ''}`,
-      `Anio base: ${control.anio_base} - Periodo: ${control.periodo} - Unidad: ${control.unidad}`,
-      `Version: ${control.version} - Emision: ${control.fecha} - Responsable: ${control.responsable || '-'}`,
-      'La exhaustividad del checklist es declarativa; el PDF y el formato editable se materializan con la exportacion.',
+      `Año base: ${control.anio_base} - Período: ${control.periodo} - Unidad: ${control.unidad}`,
+      `Versión: ${control.version} - Emisión: ${control.fecha} - Responsable: ${control.responsable || '-'}`,
+      'La exhaustividad del checklist es declarativa; el PDF y el formato editable se materializan con la exportación.',
     ].map((linea) => textoPdf(linea)),
     margen,
     y,

@@ -14,7 +14,7 @@
         "archivo": ".tmp\\evidencias-p4\\ejemplo1.pdf",
         "nombre": "Industria_Quimica_Ejemplo_BFD_2026_v1.pdf",
         "paginas": 2,
-        "bytes": 445467,
+        "bytes": 445581,
         "fuente_dejavu": true
       },
       "json": {
@@ -41,7 +41,7 @@
         "archivo": ".tmp\\evidencias-p4\\ejemplo2.pdf",
         "nombre": "Maquiladora_de_Autopartes_Ejemplo_BFD_2026_v1.pdf",
         "paginas": 2,
-        "bytes": 454645,
+        "bytes": 454843,
         "fuente_dejavu": true
       },
       "json": {
@@ -68,7 +68,7 @@
         "archivo": ".tmp\\evidencias-p4\\ejemplo3.pdf",
         "nombre": "Central_Termoelectrica_Ejemplo_BFD_2026_v1.pdf",
         "paginas": 2,
-        "bytes": 456060,
+        "bytes": 456174,
         "fuente_dejavu": true
       },
       "json": {

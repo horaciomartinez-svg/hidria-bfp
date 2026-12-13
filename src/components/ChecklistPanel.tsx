@@ -84,9 +84,9 @@ export function ChecklistPanel({
 
       {puntos.length === 0 ? (
         <div className="mt-4">
-          <Aviso tono="advertencia" titulo="Checklist P3 no disponible">
+          <Aviso tono="advertencia" titulo="Checklist no disponible">
             La API `/verificar` aún no devuelve `checklist`. La exportación permanecerá bloqueada
-            hasta que la verificación P3 esté desplegada (las declaraciones manuales no son
+            hasta que la verificación esté desplegada (las declaraciones manuales no son
             deducibles por el cliente).
           </Aviso>
         </div>

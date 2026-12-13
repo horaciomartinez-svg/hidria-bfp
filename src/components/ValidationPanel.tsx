@@ -295,7 +295,7 @@ export function ValidationPanel({ proyectoId, claveDatos, hayDatos }: Props) {
             <p className="text-xs text-slate-500">
               Subconjunto P1 de la verificación del grafo. El checklist completo de 10 puntos,
               el balance por bloque y el candado de exportación están en la pantalla «Diagrama»
-              (P3, ADR-010).
+              (ADR-010).
             </p>
           </>
         ) : null}

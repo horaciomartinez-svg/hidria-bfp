@@ -142,3 +142,62 @@ resolver ni se inicia R2/dominio propio.
 - `docs/00/API-P4.md`, migración 0004, tests P4 (D1/unit/E2E), `reports/evidencias/P4-*` (PWA,
   paleta, presets, importación, PDF Unicode, checklist-only), `docs/00/P4-dictamen.md` y
   `reports/coding_team_report05.md`.
+
+---
+
+## Enmienda 2026-12-12 — cierre total del H-08 (PDF Unicode) y manual de usuario
+
+> **Estado:** aceptada. No cambia el alcance funcional ni los datos; completa el pulido del PDF y
+> documenta la entrega del manual v1.0. No reabre P4.
+
+### Contexto
+
+El dictamen P4 v1.1 declaró H-08 cerrado, pero una auditoría posterior del responsable detectó un
+residual: en el **bloque «Control documental»** del PDF, las etiquetas seguían en ASCII
+(`Titulo`, `Anio base`, `Version`, `Emision`) y la nota final decía `exportacion`; también los
+encabezados de tabla usaban `Codigo - nombre`, `Entradas (origen - caudal)` y
+`Salidas (destino - caudal)`. Los **valores** ya eran Unicode y el `Δ` de la tabla ya usaba DejaVu,
+pero la conversión no era completa. Además, la auditoría pidió un **Manual del Usuario en Word**
+con portada institucional, índice real, capturas reales y el Ejemplo 1 completo.
+
+### Decisión
+
+1. **H-08 completo:** todas las etiquetas fijas del PDF se dibujan en español con Unicode
+   (DejaVu Sans/Bold): `Título`, `Año base`, `Período`, `Versión`, `Emisión`, `Código · nombre`,
+   `Entradas (origen · caudal)`, `Salidas (destino · caudal)` y `exportación`. El fallback sin
+   fuente ahora **translada acentos/Δ/símbolos a ASCII** (incluye `m3/d` y guiones) y se conserva
+   documentado; con DejaVu cargada no se usa.
+2. **Prueba de regresión:** `scripts/validar-pdf-p4.py` exige las etiquetas Unicode y rechaza las
+   variantes ASCII residuales, además de DejaVu, Δ real, acentos, 2 páginas, control/pie único y
+   tamaño ≤3 MB. Se ejecutó primero contra los PDF antiguos (falló) y después contra los regenerados
+   (3/3 OK), como prueba antes de la corrección visible.
+3. **Evidencias:** se regeneraron los 3 PDF de muestra (`reports/evidencias/P4-ejemplo*-*.pdf` y
+   `P3-ejemplo*-*.pdf` con la misma corrección) y se revalidaron con pypdf.
+4. **Manual del Usuario v1.0:** se genera en
+   `reports/Manual-Usuario-SnapFlowH2O-v1.0.docx` (se elige `reports/` por ser entrega de cierre,
+   junto a los reportes; el generador y el validador quedan en `scripts/`). Incluye:
+   - portada con el logotipo oficial `docs/00/marca/Logotipo_SnapFlowH2O.png`, título, subtítulo,
+     programa, versión/fecha y banda con los colores institucionales vino `#611232`, azul océano
+     `#0E4E8A`, turquesa `#23B5D3` y antracita `#2E3A46`;
+   - **índice de contenido real** de Word (campo `TOC \\o "1-3" \\h \\z \\u`, actualizado con
+     Microsoft Word y con entradas cacheadas/hipervínculos; estilos Título 1/Título 2);
+   - guía paso a paso con el **Ejemplo 1 del Instructivo** (industria química, 800 m³/d):
+     acceso/instalación PWA, datos generales, bloques, corrientes, personalización, diagrama,
+     balance/checklist y declaración 7 y 9, exportación, importación JSON y presets;
+   - **11 capturas reales** de la app final (en español), numeradas con pie de figura, generadas
+     desde `wrangler pages dev` con D1 local y el fixture del Ejemplo 1;
+   - estilos, encabezados numerados, pie con versión/fecha y control documental; lenguaje para
+     usuario de planta, sin jerga de desarrollo.
+   - Validación estructural reproducible: `scripts/validar_manual_docx.py` (portada, logotipo,
+     TOC real con entradas, estilos, 12 imágenes inline, figuras 1–11, Ejemplo 1 y colores).
+5. **Sin cambios de producto:** no se añaden funciones, rutas, migraciones ni datos. Solo se corrige
+   la rotulación del PDF, se ajustan textos de fase en la UI a «v1.0» y se entrega la documentación.
+   R2, dominio propio, Supabase/HIDRIA y P5 siguen fuera de alcance.
+
+### Consecuencias
+
+- El PDF v1.0 queda con todas sus etiquetas en español y legibles; si DejaVu no carga, el fallback
+  ASCII sigue siendo válido y documentado.
+- El manual es un `.docx` real, editable y con TOC actualizable; su generación/validación es
+  reproducible en el repositorio.
+- La evidencia PDF y el manual quedan registrados en `reports/coding_team_report06.md`.
