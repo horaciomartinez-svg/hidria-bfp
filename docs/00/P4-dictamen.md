@@ -1,7 +1,7 @@
 # Dictamen P4 — SnapFlowH2O · Cierre final: PWA, paleta, presets, importación y producción
 
-> **ESTADO: EMITIDO (v1.1 — CIERRE DOCUMENTAL COMPLETO, PRODUCCIÓN VERIFICADA).**
-> **VEREDICTO: SIN VETO DEFINITIVO. Condición post-merge y reporte 05 CUMPLIDOS.** La app P4,
+> **ESTADO: EMITIDO (v1.1 + Addendum v1.2 — CIERRE DOCUMENTAL COMPLETO, H-08 RESIDUAL Y MANUAL V1.0).**
+> **VEREDICTO: SIN VETO DEFINITIVO. Condición post-merge, reporte 05 y addendum de cierre CUMPLIDOS.** La app P4,
 > la migración 0004, los presets, la importación/exportación 1.0/1.1, la PWA offline real, la
 > paleta institucional, H-06/H-07/H-08 y la evidencia P4 están conformes; CI 4/4 y Cloudflare
 > Pages check success en el SHA congelado. Tras el squash merge a `main` `f85b9e9`, CI de
@@ -279,3 +279,87 @@ Leyenda: `conforme` · `conforme parcial` · `hallazgo` · `no verificable`.
 | 0.1 | 2026-12-12 | revisor-especificaciones | Apertura: método, §11.3 (13 literales) + matriz 16, protocolo y checklist; sin veredicto |
 | 1.0 | 2026-12-12 | revisor-especificaciones | Dictamen final sobre `1de2165`: **SIN VETO**; PWA/offline, paleta, 0004/presets, import 1.0/1.1, H-06/07/08, 108/117/21, CI 4/4 y Pages check conformes; producción post-merge condicionada; report05 pendiente admitido |
 | 1.1 | 2026-12-12 | revisor-especificaciones | **Condición post-merge cumplida**: main `f85b9e9` (PR #10), CI main 49041219915 4/4, Pages check success, deployment Production `6c879d22…`, smoke 200 en `/`, `/api/health`, `/api/disenos`, manifest/SW/sw-assets/iconos/fuentes; O-3 cerrado; **SIN VETO definitivo**. **Nota de cierre documental:** `coding_team_report05.md` entregado y verificado (checklist §11.3 16/16, pruebas 108/117/21, producción/CI/suspensión) ⇒ **P4-14 conforme**; sin pendientes |
+| 1.2 | 2026-12-12 | revisor-especificaciones | **Addendum final**: H-08 residual cerrado (todas las etiquetas fijas Unicode en PDFs P4/P3, DejaVu incrustada, 3/3 P4 y P3; sin variantes ASCII); Manual del Usuario v1.0 aceptado (validado con `validar_manual_docx.py`, 12 imágenes/11 figuras, TOC real, Ejemplo 1, render 16 págs.); sin cambios de esquema/API; SHA `36b7e2a`, CI 49047001410 4/4, Pages check success; P0–P3 intactas; report06 pendiente post-merge; **SIN VETO definitivo** |
+
+---
+
+## 11. Addendum v1.2 — H-08 residual y Manual del Usuario v1.0 (cierre final)
+
+> **Estado:** addendum aceptado. **No reabre el dictamen v1.1 ni cambia el alcance funcional**;
+> corrige el residual de rotulación H-08 detectado por auditoría, documenta la entrega del
+> Manual del Usuario v1.0 y deja constancia de la verificación final independiente. Veredicto:
+> **SIN VETO**.
+
+### 11.1 Evidencia de cierre (SHA `36b7e2aaba315b5407d5e3193b9982e878a6d9fd`)
+
+- **CI:** run **49047001410** `head_sha=36b7e2a…` → `conclusion: success`, jobs
+  `build/lint/d1-tests/e2e` **4/4**; **Cloudflare Pages check success**.
+- **Local:** build EXIT 0; lint EXIT 0; unit **108/108**; D1 **117/117 (20 suites)**; E2E
+  **21/21**; P0–P3 intactas.
+- **Validadores:** `scripts/validar-pdf-p4.py .tmp/evidencias-p4` → **3/3 PDF válidos**;
+  `scripts/validar_manual_docx.py` (Python del runtime con python-docx) → **OK**.
+- **Render del manual:** LibreOffice Kit, **16 páginas**; revisadas visualmente las 16
+  (portada, TOC, tablas, figuras 1–11, checklist, exportación, importación, presets, anexo),
+  sin recortes ni desbordes apreciables.
+
+### 11.2 H-08 residual — CERRADO
+
+La auditoría detectó etiquetas fijas ASCII en el bloque «Control documental»
+(`Titulo/Anio base/Version/Emision`, `Codigo - nombre`, `exportacion.`). Corrección en
+`src/lib/exportarBfd.ts`: **todas** las etiquetas fijas del PDF se dibujan en español Unicode
+con DejaVu Sans/Bold; el fallback sin fuente normaliza acentos/Δ/símbolos a ASCII y queda
+documentado en la enmienda de ADR-011 (§Enmienda 2026-12-12, líneas 148–203). Comprobación
+independiente sobre **P4 y P3** (6 PDFs):
+
+| Comprobación | Resultado |
+|---|---|
+| Etiquetas Unicode `Título:`, `Año base:`, `Período:`, `Versión:`, `Emisión:`, `Código · nombre`, `Entradas (origen · caudal)`, `Salidas (destino · caudal)`, `exportación.` | presentes en los 6 PDFs |
+| Variantes ASCII `Titulo:`, `Anio base:`, `Periodo:`, `Version:`, `Emision:`, `Codigo - nombre`, `Entradas (origen - caudal)`, `Salidas (destino - caudal)`, `exportacion.` | **0 apariciones** |
+| `Δ m³/d` y `\|Δ%\|` reales; sin fallback `Delta` | presentes; `Delta` sólo si faltara la fuente |
+| DejaVu incrustada | Type0/CIDFontType2 con `/FontFile2` en los 6 PDFs |
+| Estructura | 2 páginas; 1 control/pie en pág. 1; 10/11/10 bloques; control y numeración por página; 445–456 KB |
+| `validar-pdf-p4.py` | **3/3 P4 válidos**; P3 auditados con el mismo criterio |
+
+### 11.3 Manual del Usuario v1.0 — ACEPTADO
+
+`reports/Manual-Usuario-SnapFlowH2O-v1.0.docx` (6,043,196 B):
+
+- **Portada/control:** logotipo oficial `docs/00/marca/Logotipo_SnapFlowH2O.png`, título,
+  subtítulo, programa, versión 1.0/diciembre 2026, banda con vino #611232, azul océano
+  #0E4E8A, turquesa #23B5D3 y antracita #2E3A46.
+- **TOC real de Word:** campo `TOC \o`, estructura begin/separate, **75 referencias `_Toc`**,
+  **25 `PAGEREF`**, 15 entradas TOC nivel 1 + 10 nivel 2; estilos Título 1/Título 2
+  (15 H1/10 H2); no es un índice escrito a mano.
+- **Capturas:** 12 imágenes inline, **11 figuras numeradas** (1–11) con pie; capturas reales
+  de la app final v1.0 (proyectos, PWA/instalación, datos generales, bloques, corrientes,
+  personalización, diagrama, balance, checklist, exportación, importación, presets).
+- **Ejemplo 1 completo:** industria química, 800 m³/d, 10 bloques, 19 corrientes; tabla de
+  bloques completa (10), captura/tabla de corrientes (19) y BFD completo; pasos de datos,
+  bloques, corrientes, personalización, diagrama, balance/checklist 10 puntos y declaración
+  7/9, exportación PNG/PDF/JSON, importación JSON y presets; anexo con indicadores.
+- **Validación:** `validar_manual_docx.py` OK; inspección independiente: 157 párrafos,
+  22 tablas, 12 imágenes, 11 figuras, TOC real, colores y contenido esperado; render de 16
+  páginas revisado visualmente.
+- **O-4 (Observación, no bloqueante):** el anexo resume los indicadores y la tabla de
+  corrientes se muestra mediante captura de la app; no incluye un listado exhaustivo de las
+  19 filas. El manual referencia la Figura 2/Instructivo y cumple la guía; si se desea
+  reproducción sin el Instructivo, añadir ese listado en una revisión futura. **No impide la
+  aceptación del manual.**
+
+### 11.4 Alcance, regresión y seguridad
+
+- **Diff del cierre** (`36b7e2a^..36b7e2a`): ADR-011 (enmienda), manual DOCX, PDFs P3/P4,
+  JSON de evidencia (sólo timestamps/`generado_en`), scripts de captura/generación/validación,
+  textos de fase de la UI a «v1.0» y rotulación PDF. **Sin cambios** en `migrations/`,
+  `functions/`, `tests/`, `package*`, `wrangler.toml` ni `.github/`.
+- **P0–P3:** intactas; 108 unit/117 D1/21 E2E; CI 4/4; Pages check success.
+- **Sin secretos, sin Supabase/HIDRIA; R2 y dominio propio no implementados.** El reporte
+  `reports/coding_team_report06.md` se emitirá tras el merge (pendiente documental admitido).
+
+### 11.5 Veredicto del addendum
+
+**SIN VETO.** H-08 residual **cerrado** (etiquetas Unicode completas, fallback documentado,
+3/3 P4 y P3 auditados), **Manual del Usuario v1.0 aceptado**, sin cambios de esquema/API y
+sin hallazgos bloqueantes. El addendum no reabre el v1.1; la producción sigue verificada en
+`f85b9e9` y el único pendiente es el `report06` posterior al merge. O-4 queda como
+observación de mejora documental, sin acción obligatoria.
