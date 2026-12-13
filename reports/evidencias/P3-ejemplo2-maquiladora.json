@@ -2,7 +2,7 @@
   "meta": {
     "formato": "snapflowh2o-bfd-json",
     "version_formato": "1.1",
-    "generado_en": "2026-12-12T23:16:45.625Z",
+    "generado_en": "2026-12-13T00:37:01.649Z",
     "control_documental": {
       "titulo": "Diagrama de Bloques de Agua — maquiladora de autopartes",
       "empresa": "Maquiladora de Autopartes Ejemplo",
@@ -26,8 +26,8 @@
     "frontera_sistema": "De la toma de red municipal y el pozo profundo hasta la descarga al alcantarillado municipal con permiso vigente",
     "responsable": "Facilities y EHS (ejemplo Instructivo)",
     "version": 1,
-    "created_at": "2026-12-12 23:16:43",
-    "updated_at": "2026-12-12 23:16:43"
+    "created_at": "2026-12-13 00:37:00",
+    "updated_at": "2026-12-13 00:37:00"
   },
   "diseno": {
     "color_linea": "#000000",
@@ -515,47 +515,47 @@
   "codigos_historicos": [
     {
       "codigo": "ALM-01",
-      "creado_en": "2026-12-12 23:16:43"
+      "creado_en": "2026-12-13 00:37:00"
     },
     {
       "codigo": "CAP-01",
-      "creado_en": "2026-12-12 23:16:43"
+      "creado_en": "2026-12-13 00:37:00"
     },
     {
       "codigo": "CAP-02",
-      "creado_en": "2026-12-12 23:16:43"
+      "creado_en": "2026-12-13 00:37:00"
     },
     {
       "codigo": "EVA-01",
-      "creado_en": "2026-12-12 23:16:43"
+      "creado_en": "2026-12-13 00:37:00"
     },
     {
       "codigo": "EVA-02",
-      "creado_en": "2026-12-12 23:16:43"
+      "creado_en": "2026-12-13 00:37:00"
     },
     {
       "codigo": "PRE-01",
-      "creado_en": "2026-12-12 23:16:43"
+      "creado_en": "2026-12-13 00:37:00"
     },
     {
       "codigo": "PRO-01",
-      "creado_en": "2026-12-12 23:16:43"
+      "creado_en": "2026-12-13 00:37:00"
     },
     {
       "codigo": "PRO-02",
-      "creado_en": "2026-12-12 23:16:43"
+      "creado_en": "2026-12-13 00:37:00"
     },
     {
       "codigo": "PRO-03",
-      "creado_en": "2026-12-12 23:16:43"
+      "creado_en": "2026-12-13 00:37:00"
     },
     {
       "codigo": "PRO-04",
-      "creado_en": "2026-12-12 23:16:43"
+      "creado_en": "2026-12-13 00:37:00"
     },
     {
       "codigo": "TRA-01",
-      "creado_en": "2026-12-12 23:16:43"
+      "creado_en": "2026-12-13 00:37:00"
     }
   ],
   "verificacion": {

@@ -165,7 +165,7 @@ export default function ProjectListPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-turquoise">
-            Fase P2 · Dibujo
+            Versión 1.0 · BFD
           </p>
           <h2 className="mt-1 text-2xl font-bold tracking-tight text-brand-blue sm:text-3xl">
             Proyectos BFD
@@ -212,7 +212,7 @@ export default function ProjectListPage() {
       ) : null}
 
       <div className="mt-5">
-        <Aviso tono="info" titulo="Alcance de la fase P4">
+        <Aviso tono="info" titulo="Alcance de la versión 1.0">
           Captura y validación, diagrama BFD, personalización con presets, verificación de 10
           puntos, exportación PNG/PDF/JSON, importación del JSON editable y PWA instalable/offline.
           Abre «Diagrama» para verificar, declarar los puntos manuales y exportar.
